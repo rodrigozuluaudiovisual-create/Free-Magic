@@ -4,6 +4,21 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-05 — Fase 8 (parte 1): remoção de fundo
+
+### Adicionado
+- **AI Image Editor · Remover fundo** com BiRefNet (MIT): fundo transparente (PNG/WebP), cor sólida ou só a
+  máscara. Segmentação em 1024 px aplicada na resolução original, GPU NVIDIA (FP16) ou CPU. O comparativo
+  antes/depois abre automaticamente ao concluir.
+- Modelo BiRefNet (≈ 445 MB) no AI Engine Manager: código e pesos numa revisão fixa do repositório oficial,
+  cada arquivo verificado por SHA-256; carregado só localmente, sem acesso à rede.
+- Módulos parcialmente prontos mostram quais recursos já funcionam ("Em andamento").
+- Runtime de IA passa a incluir timm, kornia e einops (atualização pede confirmação no app).
+
+### Corrigido
+- Comparativo antes/depois mostrava a imagem original por trás das áreas transparentes do resultado.
+- Downloads do Hugging Face redirecionados para os CDNs `*.cdn.hf.co` / `*.xethub.hf.co` eram recusados.
+
 ## [0.6.0] — 2026-12-05 — Fase 7: AI Image Generator
 
 ### Adicionado

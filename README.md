@@ -3,8 +3,8 @@
 **Open Source AI Creative Studio** — aplicativo desktop para aprimoramento, reconstrução, geração e edição
 de imagens e vídeos com IA, rodando **localmente** no seu computador. Sem assinaturas, sem créditos, sem nuvem obrigatória.
 
-> **Estado atual: v0.6.0 — somente Windows 10/11 x64.**
-> Funcionais: Image Upscaler e Image Enhancer (Real-ESRGAN, GPU NVIDIA ou CPU), AI Image Generator (SDXL, GPU NVIDIA), AI Engine Manager, Biblioteca, Fila. Os demais módulos estão planejados e aparecem como tal no app.
+> **Estado atual: v0.7.0 — somente Windows 10/11 x64.**
+> Funcionais: Image Upscaler e Image Enhancer (Real-ESRGAN, GPU NVIDIA ou CPU), AI Image Generator (SDXL, GPU NVIDIA), remoção de fundo no AI Image Editor (BiRefNet), AI Engine Manager, Biblioteca, Fila. Os demais módulos estão planejados e aparecem como tal no app.
 > veja o [roadmap](docs/ROADMAP.md).
 
 ## Plataformas
@@ -22,7 +22,8 @@ de imagens e vídeos com IA, rodando **localmente** no seu computador. Sem assin
 | Image Upscaler 2x/4x/8x (Real-ESRGAN) | 5 | ✅ funcional — SwinIR pendente |
 | Image Enhancer (detalhes, ruído, intensidade) | 6 | ✅ funcional — rostos pendente |
 | AI Image Generator (Stable Diffusion XL, texto/imagem → imagem) | 7 | ✅ funcional — requer GPU NVIDIA 8 GB+ |
-| AI Relighting · AI Image Editor | 8 | planejado |
+| AI Image Editor — remoção de fundo (BiRefNet) | 8 | ✅ funcional — GPU NVIDIA ou CPU |
+| AI Image Editor — inpainting, outpainting, edição por texto · AI Relighting | 8 | planejado |
 | Video Studio (FFmpeg, RIFE) | 9 | planejado |
 | Biblioteca · Fila de processamento · exportação PNG/JPEG/TIFF | 3 | ✅ funcional |
 | AI Engine Manager (hardware, runtime PyTorch, modelos) | 4 | ✅ funcional |

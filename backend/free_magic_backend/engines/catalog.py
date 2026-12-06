@@ -98,6 +98,9 @@ ENGINES: dict[str, EngineSpec] = {
     "diffusers": EngineSpec(
         "diffusers", "Diffusers (Stable Diffusion XL)", "Geração texto → imagem e imagem → imagem.",
         "generator", "https://github.com/huggingface/diffusers", "Apache-2.0"),
+    "birefnet": EngineSpec(
+        "birefnet", "BiRefNet", "Segmentação de alta resolução para remover o fundo de imagens.",
+        "editor", "https://github.com/ZhengPeng7/BiRefNet", "MIT"),
 }
 
 _SDXL_REV = "462165984030d82259a11f4367a4eed129e94a7b"
@@ -125,6 +128,16 @@ _SDXL_FILES = (
     ("vae/config.json", "0b331c8ac22ded5f9997a144a575c1d113d6169aff262c353f39015bd24a6264", 642),
     ("vae/diffusion_pytorch_model.fp16.safetensors",
      "bcb60880a46b63dea58e9bc591abe15f8350bde47b405f9c38f4be70c6161e68", 167335342),
+)
+
+_BIREFNET_REV = "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4"
+_BIREFNET = f"https://huggingface.co/ZhengPeng7/BiRefNet/resolve/{_BIREFNET_REV}"
+_BIREFNET_FILES = (
+    # código do modelo (carregado localmente, revisão fixa) + pesos
+    ("config.json", "c97ea21569daf66b205491a4635147dd3bc42c7c168b89d7d75b53f67ef548ae", 405),
+    ("BiRefNet_config.py", "e7b8c2a74f6cea6a59553d517f71d47f2c1d90e670a13416af17c25fe2f3dc52", 298),
+    ("birefnet.py", "208771ae626f653d64128fbf2d6ac9f8e645c5cc5e286258a73ec3322bbfe5ef", 91896),
+    ("model.safetensors", "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154", 444473596),
 )
 
 _ESRGAN_LICENSE = "https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE"
@@ -165,5 +178,11 @@ MODELS: dict[str, ModelSpec] = {
                   True, "2026-12-05", ("texto → imagem",), kind="folder", min_vram_gb=8,
                   license_note="Uso comercial permitido, com restrições de uso (sem conteúdo ilegal, enganoso "
                                "ou que viole direitos de terceiros). Leia a licença antes de usar."),
+        ModelSpec("birefnet-general", "birefnet", "BiRefNet (geral)",
+                  "Remove o fundo de fotos, produtos e pessoas com bordas finas (cabelo, folhas). GPU ou CPU.",
+                  f"rev {_BIREFNET_REV[:7]}", 1,
+                  tuple(ModelFile(f"{_BIREFNET}/{p}", h, n, p) for p, h, n in _BIREFNET_FILES),
+                  "MIT", "MIT", "https://huggingface.co/ZhengPeng7/BiRefNet/blob/main/README.md",
+                  True, "2026-12-05", ("remoção de fundo",), kind="folder"),
     )
 }

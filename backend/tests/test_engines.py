@@ -178,3 +178,20 @@ def test_folder_model_paths(client, monkeypatch, tmp_path):
     spec = catalog.MODELS["sdxl-base-1.0"]
     assert spec.kind == "folder" and len({f.filename for f in spec.files}) == len(spec.files)
     assert all(f.url.endswith(f.filename) for f in spec.files)
+
+
+def test_remove_bg_validation_and_requirements(client):
+    from free_magic_backend.jobs.background import RemoveBgParams
+
+    assert RemoveBgParams(model="birefnet-general", color="#AABBCC").color == "#aabbcc"
+    with pytest.raises(ValueError):
+        RemoveBgParams(model="birefnet-general", output="transparent", format="jpeg")  # JPEG sem alfa
+    with pytest.raises(ValueError):
+        RemoveBgParams(model="birefnet-general", output="color", color="red")
+    RemoveBgParams(model="birefnet-general", output="color", format="jpeg")
+    asset = upload(client, image_bytes()).json()["asset"]
+    r = client.post("/jobs", json={"type": "remove_bg", "input_asset_id": asset["id"],
+                                   "params": {"model": "birefnet-general"}})
+    assert r.status_code == 400  # runtime/modelo ausentes
+    spec = catalog.MODELS["birefnet-general"]
+    assert spec.kind == "folder" and {"birefnet.py", "model.safetensors"} <= {f.filename for f in spec.files}

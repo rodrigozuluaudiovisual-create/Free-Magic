@@ -37,6 +37,8 @@ export interface ModuleDef {
   /** Se o visualizador de imagem faz parte do espaço de trabalho do módulo. */
   usesImageViewer: boolean
   features: string[]
+  /** Recursos já implementados e testados quando o módulo está 'in-progress'. */
+  done?: string[]
 }
 
 /**
@@ -117,10 +119,12 @@ export const MODULES: ModuleDef[] = [
     icon: Eraser,
     group: 'create',
     phase: 8,
-    status: 'planned',
+    status: 'in-progress',
     usesImageViewer: true,
+    done: ['Remoção de fundo'],
     features: [
-      'Remoção de objetos e de fundo',
+      'Remoção de fundo',
+      'Remoção de objetos',
       'Inpainting e outpainting',
       'Expansão de imagens',
       'Substituição de elementos',

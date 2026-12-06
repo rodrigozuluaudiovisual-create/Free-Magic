@@ -66,3 +66,12 @@ Legenda: ✅ permissiva · ⚠️ uso com restrições (aviso obrigatório) · �
 | diffusers | Apache-2.0 ✅ | pipeline SDXL |
 | transformers · accelerate | Apache-2.0 ✅ | codificadores de texto · offload de VRAM |
 | Stable Diffusion XL 1.0 base (rev 4621659) | CreativeML Open RAIL++-M ⚠️ | Generator; uso comercial permitido com restrições de uso — aviso exibido antes do download |
+
+## Adicionados na v0.7.0 (verificados em 2026-12-05)
+
+| Componente | Licença | Uso |
+|---|---|---|
+| BiRefNet — código e pesos (ZhengPeng7/BiRefNet, rev e2bf8e4) | MIT ✅ | remoção de fundo; uso comercial permitido |
+| timm · kornia · einops | Apache-2.0 · Apache-2.0 · MIT ✅ | dependências do BiRefNet |
+
+Descartado: RMBG-2.0 (BRIA) — pesos CC BY-NC 4.0, proíbem uso comercial.

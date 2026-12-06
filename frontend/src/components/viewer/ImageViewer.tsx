@@ -172,8 +172,15 @@ export function ImageViewer({ primary, secondary, compare }: ImageViewerProps) {
         onPointerLeave={() => setCursor(null)}
         onDoubleClick={fit}
       >
-        <div className="absolute left-0 top-0" style={layerStyle}>
-          <img src={primary.url} alt={primary.file.name} draggable={false} className={imgClass} />
+        {/* No comparativo, o "antes" é recortado à esquerda da divisória: assim as áreas transparentes do
+            "depois" (ex.: fundo removido) mostram o fundo do visualizador, não a imagem original por baixo. */}
+        <div
+          className="absolute inset-0"
+          style={showCompare && secondary ? { clipPath: `inset(0 calc(100% - ${splitPx}px) 0 0)` } : undefined}
+        >
+          <div className="absolute left-0 top-0" style={layerStyle}>
+            <img src={primary.url} alt={primary.file.name} draggable={false} className={imgClass} />
+          </div>
         </div>
 
         {showCompare && secondary && (

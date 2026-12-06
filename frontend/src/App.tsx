@@ -7,6 +7,7 @@ import { ImageWorkspace, type Slot } from '@/components/workspace/ImageWorkspace
 import { LibraryView } from '@/components/workspace/LibraryView'
 import { ModulePlaceholder } from '@/components/workspace/ModulePlaceholder'
 import { EnginesView } from '@/components/workspace/EnginesView'
+import { BackgroundPanel } from '@/components/workspace/BackgroundPanel'
 import { GeneratorPanel } from '@/components/workspace/GeneratorPanel'
 import { QueueView } from '@/components/workspace/QueueView'
 import { UpscalePanel } from '@/components/workspace/UpscalePanel'
@@ -190,6 +191,12 @@ function Studio() {
             <GeneratorPanel
               image={primary}
               onOpenResult={(out, input) => void (input ? openAsset(input, out) : openAsset(out))}
+              onGoToEngines={() => selectModule('engines')}
+            />
+          ) : module.id === 'editor' ? (
+            <BackgroundPanel
+              image={primary}
+              onOpenResult={(input, out) => void openAsset(input, out)}
               onGoToEngines={() => selectModule('engines')}
             />
           ) : undefined

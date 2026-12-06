@@ -83,6 +83,7 @@ def export_image(input_path: str, params: dict[str, Any], ctx: TaskContext) -> d
     return {"format": p.format.upper()}
 
 
+from .background import RemoveBgParams  # noqa: E402
 from .generate import GenerateParams  # noqa: E402
 from .upscale import EnhanceParams, UpscaleParams  # noqa: E402
 
@@ -116,6 +117,15 @@ TASKS: dict[str, TaskSpec] = {
         model=lambda p: p.model,  # type: ignore[attr-defined]
         needs_model=True,
         suffix=lambda p: f"upscale{p.scale}x",  # type: ignore[attr-defined]
+    ),
+    "remove_bg": TaskSpec(
+        label="Remoção de fundo",
+        entrypoint="free_magic_backend.jobs.background:remove_background",
+        params_model=RemoveBgParams,
+        output_ext=lambda p: {"png": "png", "webp": "webp", "jpeg": "jpg"}[p.format],  # type: ignore[attr-defined]
+        model=lambda p: p.model,  # type: ignore[attr-defined]
+        needs_model=True,
+        suffix=lambda p: {"transparent": "sem-fundo", "color": "fundo", "mask": "mascara"}[p.output],  # type: ignore[attr-defined]
     ),
     "export": TaskSpec(
         label="Exportação",
