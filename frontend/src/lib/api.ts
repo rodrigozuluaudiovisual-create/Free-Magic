@@ -130,6 +130,9 @@ export interface ModelInfo {
   kind: 'file' | 'folder'
   licenseNote: string
   minVramGb: number
+  requires: string[]
+  /** nomes dos modelos exigidos que ainda não estão instalados */
+  requiresMissing: string[]
 }
 
 export interface EngineInfo {

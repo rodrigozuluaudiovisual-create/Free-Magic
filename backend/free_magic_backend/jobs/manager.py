@@ -20,6 +20,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from ..db import Database, now_iso
+from ..engines.catalog import MODELS
 from ..library import Library, new_id
 from ..security import safe_stem
 from . import worker
@@ -51,7 +52,11 @@ def _elapsed_seconds(job: dict[str, Any]) -> float | None:
 
 def public_job(job: dict[str, Any]) -> dict[str, Any]:
     out = dict(job)
-    out["params"] = json.loads(job["params"]) if isinstance(job["params"], str) else job["params"]
+    params = json.loads(job["params"]) if isinstance(job["params"], str) else dict(job["params"])
+    # máscaras (base64) ficam no banco; a interface só precisa saber que existem
+    if isinstance(params.get("mask"), str):
+        params["mask"] = f"<máscara {len(params['mask']) // 1024} KB>"
+    out["params"] = params
     out["elapsed_seconds"] = _elapsed_seconds(job)
     spec = TASKS.get(job["type"])
     out["label"] = spec.label if spec else job["type"]
@@ -113,7 +118,7 @@ class JobManager:
             raise JobError(f"tipo de tarefa desconhecido: {job_type}")
         try:
             # Campos internos (caminho do modelo, limites) nunca vêm da interface
-            params = {k: v for k, v in params.items() if k not in ("model_path", "max_pixels")}
+            params = {k: v for k, v in params.items() if k not in ("model_path", "base_model_path", "max_pixels")}
             validated = spec.params_model(**params)
         except ValidationError as e:
             raise JobError(f"parâmetros inválidos: {e.errors(include_url=False)}") from e
@@ -216,6 +221,14 @@ class JobManager:
                 await self._emit(self.get(job_id))
                 return
             params = {**params, "model_path": str(model_file), "max_pixels": self.library.config.max_image_pixels}
+            req = MODELS[m].requires if (m := spec.model(validated) or "") in MODELS else ()
+            if req:  # ex.: UNet de inpainting usa os codificadores e o VAE do SDXL base
+                base = self.model_path(req[0])
+                if not base:
+                    self._finish(job_id, "failed", error="o modelo base necessário não está instalado")
+                    await self._emit(self.get(job_id))
+                    return
+                params["base_model_path"] = str(base)
         output = self.library.dated_dir("processed", "image") / f"{job_id[:8]}_{display_name}"
 
         self.db.execute("UPDATE jobs SET status='running', started_at=?, progress=0, message=? WHERE id=?",

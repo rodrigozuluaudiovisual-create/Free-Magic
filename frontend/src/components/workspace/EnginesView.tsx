@@ -290,6 +290,7 @@ function ModelRow({ model: m, op, onAct }: { model: ModelInfo; op: Operation | n
             {m.minVramGb > 0 && ` · requer GPU NVIDIA com ${m.minVramGb} GB+ de VRAM`}
           </p>
           {m.licenseNote && <p className="mt-0.5 text-warn">{m.licenseNote}</p>}
+          {m.requiresMissing.length > 0 && <p className="mt-0.5 text-warn">Instale antes: {m.requiresMissing.join(', ')}.</p>}
         </div>
         {!active &&
           (m.installed ? (
@@ -297,7 +298,7 @@ function ModelRow({ model: m, op, onAct }: { model: ModelInfo; op: Operation | n
               <Trash2 /> Remover
             </Button>
           ) : (
-            <Button size="sm" variant="secondary" onClick={() => setConfirm('download')}>
+            <Button size="sm" variant="secondary" disabled={m.requiresMissing.length > 0} onClick={() => setConfirm('download')}>
               <Download /> Baixar
             </Button>
           ))}

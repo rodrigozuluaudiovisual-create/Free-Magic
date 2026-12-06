@@ -185,7 +185,7 @@ class EngineManager:
         """Caminho do arquivo principal se o modelo está instalado e íntegro (tamanho confere)."""
         spec = MODELS.get(model_id)
         row = self._installed_row(model_id)
-        if not spec or not row:
+        if not spec or not row or not all(self.model_path(r) for r in spec.requires):
             return None
         base = Path(row["dir"])
         for f in spec.files:
@@ -201,6 +201,7 @@ class EngineManager:
         for m in MODELS.values():
             path = self.model_path(m.id)
             row = self._installed_row(m.id)
+            missing = [MODELS[r].name for r in m.requires if not self.model_path(r)]
             out.append({
                 "id": m.id, "engine": m.engine, "engineName": ENGINES[m.engine].name, "name": m.name,
                 "description": m.description, "version": m.version, "scale": m.scale, "size": m.size,
@@ -208,7 +209,8 @@ class EngineManager:
                 "commercialUse": m.commercial_use, "verifiedAt": m.verified_at, "tags": list(m.tags),
                 "source": urlparse(m.files[0].url).hostname,
                 "installed": path is not None,
-                "broken": row is not None and path is None,
+                "broken": row is not None and path is None and not missing,
+                "requires": list(m.requires), "requiresMissing": missing,
                 "path": str(path if m.kind == "folder" else path.parent) if path else None,
                 "kind": m.kind, "licenseNote": m.license_note, "minVramGb": m.min_vram_gb,
                 "operation": public_op(active[m.id]) if m.id in active else None,
@@ -280,6 +282,8 @@ class EngineManager:
             raise EngineError("modelo desconhecido")
         if self.model_path(model_id):
             raise EngineError("o modelo já está instalado")
+        if missing := [MODELS[r].name for r in spec.requires if not self.model_path(r)]:
+            raise EngineError("instale antes: " + ", ".join(missing))
         if any(o["target"] == model_id for o in self._active("model_download")):
             raise EngineError("o download deste modelo já está em andamento")
         free = hardware.disk(self.models_dir)["free"]

@@ -121,7 +121,7 @@ export const MODULES: ModuleDef[] = [
     phase: 8,
     status: 'in-progress',
     usesImageViewer: true,
-    done: ['Remoção de fundo'],
+    done: ['Remoção de fundo', 'Inpainting e outpainting', 'Expansão de imagens', 'Substituição de elementos', 'Remoção de objetos'],
     features: [
       'Remoção de fundo',
       'Remoção de objetos',

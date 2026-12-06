@@ -195,3 +195,47 @@ def test_remove_bg_validation_and_requirements(client):
     assert r.status_code == 400  # runtime/modelo ausentes
     spec = catalog.MODELS["birefnet-general"]
     assert spec.kind == "folder" and {"birefnet.py", "model.safetensors"} <= {f.filename for f in spec.files}
+
+
+def _mask_b64(size=(64, 48), box=(10, 10, 30, 30)):
+    import base64
+
+    from PIL import Image, ImageDraw
+
+    im = Image.new("L", size, 0)
+    ImageDraw.Draw(im).rectangle(box, fill=255)
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def test_inpaint_params_and_mask():
+    from free_magic_backend.jobs.inpaint import InpaintParams, decode_mask, work_size
+
+    p = InpaintParams(model="sdxl-inpaint-0.1", mask=_mask_b64())
+    assert 0 <= p.seed < 2**32
+    assert decode_mask(p.mask).getbbox() == (10, 10, 31, 31)
+    with pytest.raises(ValueError):
+        InpaintParams(model="sdxl-inpaint-0.1")  # inpaint sem máscara
+    with pytest.raises(ValueError):
+        InpaintParams(model="sdxl-inpaint-0.1", mode="outpaint")  # nenhuma borda
+    o = InpaintParams(model="sdxl-inpaint-0.1", mode="outpaint", expand_right=256, mask=_mask_b64())
+    assert o.mask is None
+    with pytest.raises(ValueError):
+        decode_mask("data:image/png;base64,bm90IGEgcG5n")  # não é PNG
+    w, h = work_size(4000, 3000)
+    assert w % 8 == 0 and h % 8 == 0 and 0.9e6 < w * h < 1.15e6
+
+
+def test_inpaint_requires_base_model(client, monkeypatch):
+    engines = client.app.state.engines
+    m = next(m for m in client.get("/models").json()["models"] if m["id"] == "sdxl-inpaint-0.1")
+    assert m["requires"] == ["sdxl-base-1.0"] and m["requiresMissing"]
+    r = client.post("/models/sdxl-inpaint-0.1/download", json={"confirm": True})
+    assert r.status_code in (400, 409) and "instale antes" in r.json()["detail"]
+    monkeypatch.setattr(engines, "runtime", lambda refresh=False: {"ready": True, "device": "cuda"})
+    asset = upload(client, image_bytes()).json()["asset"]
+    r = client.post("/jobs", json={"type": "inpaint", "input_asset_id": asset["id"],
+                                   "params": {"model": "sdxl-inpaint-0.1", "mask": _mask_b64(),
+                                              "base_model_path": "C:/evil"}})
+    assert r.status_code == 400 and "modelo" in r.json()["detail"]

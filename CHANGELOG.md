@@ -4,6 +4,26 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-05 — Fase 8 (parte 2): inpainting e outpainting
+
+### Adicionado
+- **AI Image Editor · Inpainting**: pinte a área com pincel/borracha e descreva o que colocar — remove objetos
+  (prompt vazio preenche com o entorno) ou substitui elementos. **Expandir (outpainting)**: aumenta a tela em
+  qualquer borda e gera só a área nova.
+- A geração roda em ~1 MP e é composta na resolução original só dentro da máscara, com borda suavizada:
+  os pixels fora da área continuam idênticos ao original.
+- Modelo SDXL Inpainting 0.1 (≈ 5,1 GB): baixa só a UNet de inpainting e reutiliza codificadores de texto,
+  tokenizadores e VAE do SDXL base. O AI Engine Manager passa a tratar dependências entre modelos
+  ("Instale antes: …").
+- Seletor de ferramenta no Editor (Fundo · Inpainting · Expandir).
+- Outpainting com faixa de transição (~4% da imagem) sobre o original e intensidade 0,99: a área nova continua
+  luz e cores sem emenda visível.
+- Comparativo antes/depois não distorce resultados com outra proporção (ex.: imagem expandida).
+
+### Segurança
+- A máscara enviada é validada (PNG/WebP em base64, tamanho máximo) e não é reenviada à interface nos eventos
+  da fila; o caminho do modelo base é sempre definido pelo servidor.
+
 ## [0.7.0] — 2026-12-05 — Fase 8 (parte 1): remoção de fundo
 
 ### Adicionado

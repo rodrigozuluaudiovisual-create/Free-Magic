@@ -187,7 +187,8 @@ export function ImageViewer({ primary, secondary, compare }: ImageViewerProps) {
           <>
             <div className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${splitPx}px)` }}>
               <div className="absolute left-0 top-0" style={layerStyle}>
-                <img src={secondary.url} alt={secondary.file.name} draggable={false} className={imgClass} />
+                {/* object-contain: resultados com outra proporção (ex.: outpainting) não ficam distorcidos */}
+                <img src={secondary.url} alt={secondary.file.name} draggable={false} className={cn(imgClass, 'object-contain')} />
               </div>
             </div>
             <div data-split-handle className="absolute inset-y-0 z-10 w-4 -translate-x-1/2 cursor-ew-resize" style={{ left: splitPx }}>

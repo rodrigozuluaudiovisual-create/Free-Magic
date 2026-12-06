@@ -75,3 +75,9 @@ Legenda: ✅ permissiva · ⚠️ uso com restrições (aviso obrigatório) · �
 | timm · kornia · einops | Apache-2.0 · Apache-2.0 · MIT ✅ | dependências do BiRefNet |
 
 Descartado: RMBG-2.0 (BRIA) — pesos CC BY-NC 4.0, proíbem uso comercial.
+
+## Adicionados na v0.8.0 (verificados em 2026-12-05)
+
+| Componente | Licença | Uso |
+|---|---|---|
+| SDXL Inpainting 0.1 — UNet (diffusers/stable-diffusion-xl-1.0-inpainting-0.1, rev 115134f) | CreativeML Open RAIL++-M ⚠️ | inpainting/outpainting; uso comercial permitido com restrições de uso — aviso exibido antes do download |

@@ -75,6 +75,8 @@ class ModelSpec:
     kind: Literal["file", "folder"] = "file"
     license_note: str = ""
     min_vram_gb: int = 0
+    #: modelos que precisam estar instalados antes (componentes compartilhados)
+    requires: tuple[str, ...] = ()
 
     @property
     def size(self) -> int:
@@ -140,6 +142,15 @@ _BIREFNET_FILES = (
     ("model.safetensors", "9ab37426bf4de0567af6b5d21b16151357149139362e6e8992021b8ce356a154", 444473596),
 )
 
+_INPAINT_REV = "115134f363124c53c7d878647567d04daf26e41e"
+_INPAINT = f"https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1/resolve/{_INPAINT_REV}"
+_INPAINT_FILES = (
+    # só a UNet de inpainting; codificadores de texto, tokenizadores e VAE vêm do SDXL base já instalado
+    ("unet/config.json", "aaedf41fbcb29d2d8725241413b8525bd97005dea3f86d8056199469032537e9", 1932),
+    ("unet/diffusion_pytorch_model.fp16.safetensors",
+     "6470840731e98cc16713ddf3ac7ee458c9fdbcb881a98c6727cd4a938f227d3f", 5135178560),
+)
+
 _ESRGAN_LICENSE = "https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE"
 _REL = "https://github.com/xinntao/Real-ESRGAN/releases/download"
 
@@ -176,6 +187,17 @@ MODELS: dict[str, ModelSpec] = {
                   "Apache-2.0 (Diffusers)", "CreativeML Open RAIL++-M",
                   "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md",
                   True, "2026-12-05", ("texto → imagem",), kind="folder", min_vram_gb=8,
+                  license_note="Uso comercial permitido, com restrições de uso (sem conteúdo ilegal, enganoso "
+                               "ou que viole direitos de terceiros). Leia a licença antes de usar."),
+        ModelSpec("sdxl-inpaint-0.1", "diffusers", "SDXL Inpainting 0.1",
+                  "Apaga, substitui ou completa áreas da imagem e expande as bordas (outpainting). "
+                  "Usa os componentes do SDXL base.",
+                  f"rev {_INPAINT_REV[:7]}", 1,
+                  tuple(ModelFile(f"{_INPAINT}/{p}", h, n, p) for p, h, n in _INPAINT_FILES),
+                  "Apache-2.0 (Diffusers)", "CreativeML Open RAIL++-M",
+                  "https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+                  True, "2026-12-05", ("inpainting", "outpainting"), kind="folder", min_vram_gb=8,
+                  requires=("sdxl-base-1.0",),
                   license_note="Uso comercial permitido, com restrições de uso (sem conteúdo ilegal, enganoso "
                                "ou que viole direitos de terceiros). Leia a licença antes de usar."),
         ModelSpec("birefnet-general", "birefnet", "BiRefNet (geral)",
