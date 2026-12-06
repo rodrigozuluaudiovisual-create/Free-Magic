@@ -1,0 +1,77 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FREE MAGIC",
+  "version": "../package.json",
+  "identifier": "com.freemagic.studio",
+  "build": {
+    "beforeDevCommand": "npm --prefix frontend run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm --prefix frontend run build",
+    "frontendDist": "../frontend/dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "FREE MAGIC",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 680,
+        "center": true,
+        "theme": "Dark",
+        "backgroundColor": "#09090b",
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "img-src": "'self' blob: data:",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self' data:",
+        "connect-src": "'self' ipc: http://ipc.localhost http://127.0.0.1:* ws://127.0.0.1:*"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "category": "Photography",
+    "shortDescription": "Open Source AI Creative Studio",
+    "longDescription": "FREE MAGIC é um estúdio criativo de IA open source para aprimorar, gerar e editar imagens e vídeos localmente.",
+    "copyright": "© 2026 FREE MAGIC contributors — MIT License",
+    "license": "MIT",
+    "licenseFile": "../LICENSE",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "both",
+        "languages": [
+          "PortugueseBR",
+          "English"
+        ],
+        "displayLanguageSelector": true
+      }
+    },
+    "resources": {
+      "../backend/pyproject.toml": "backend/pyproject.toml",
+      "../backend/uv.lock": "backend/uv.lock",
+      "../backend/.python-version": "backend/.python-version",
+      "../backend/free_magic_backend/": "backend/free_magic_backend/",
+      "binaries/uv.exe": "uv/uv.exe",
+      "binaries/uv-LICENSE-MIT": "uv/LICENSE-MIT"
+    }
+  }
+}

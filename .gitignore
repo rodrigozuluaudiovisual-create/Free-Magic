@@ -1,0 +1,45 @@
+# Dependências e builds
+node_modules/
+dist/
+frontend/dist/
+src-tauri/target/
+src-tauri/gen/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Pesos de modelos e dados de usuário (nunca versionar)
+models/**/*
+!models/README.md
+!models/registry.json
+storage/**/*
+!storage/README.md
+*.safetensors
+*.ckpt
+*.pth
+*.onnx
+*.bin
+
+# Instaladores gerados
+installers/**/out/
+*.msi
+*.dmg
+
+# Ambiente e segredos
+.env
+.env.*
+*.pem
+*.p12
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log
+src-tauri/binaries/

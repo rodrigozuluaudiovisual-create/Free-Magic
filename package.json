@@ -1,0 +1,17 @@
+{
+  "name": "free-magic",
+  "private": true,
+  "version": "0.4.0",
+  "description": "FREE MAGIC — Open Source AI Creative Studio",
+  "license": "MIT",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:nsis": "tauri build --bundles nsis",
+    "icons": "tauri icon frontend/public/favicon.svg -o src-tauri/icons"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

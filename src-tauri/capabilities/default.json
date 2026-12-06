@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissões da janela principal. Diálogos de arquivo são abertos pelo Rust; a UI não recebe acesso direto ao sistema de arquivos.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

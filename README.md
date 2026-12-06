@@ -1,0 +1,80 @@
+# FREE MAGIC
+
+**Open Source AI Creative Studio** — aplicativo desktop para aprimoramento, reconstrução, geração e edição
+de imagens e vídeos com IA, rodando **localmente** no seu computador. Sem assinaturas, sem créditos, sem nuvem obrigatória.
+
+> **Estado atual: v0.4.0 — somente Windows 10/11 x64.**
+> Funcionais: Image Upscaler (Real-ESRGAN, GPU NVIDIA ou CPU), AI Engine Manager, Biblioteca, Fila. Os demais módulos estão planejados e aparecem como tal no app.
+> veja o [roadmap](docs/ROADMAP.md).
+
+## Plataformas
+
+| Sistema | Suporte |
+|---|---|
+| Windows 10 / 11 (x64) | único alvo; GPU NVIDIA (CUDA) recomendada, CPU suportada |
+
+## Módulos
+
+| Módulo | Fase | Estado |
+|---|---|---|
+| Visualizador profissional (zoom, pan, antes/depois, tela cheia) | 1 | ✅ funcional |
+| App desktop (janela nativa, diálogo de arquivos, instalador NSIS) | 2 | ✅ funcional |
+| Image Upscaler 2x/4x/8x (Real-ESRGAN) | 5 | ✅ funcional — SwinIR pendente |
+| Image Enhancer | 6 | planejado |
+| AI Image Generator (Diffusers / ComfyUI) | 7 | planejado |
+| AI Relighting · AI Image Editor | 8 | planejado |
+| Video Studio (FFmpeg, RIFE) | 9 | planejado |
+| Biblioteca · Fila de processamento · exportação PNG/JPEG/TIFF | 3 | ✅ funcional |
+| AI Engine Manager (hardware, runtime PyTorch, modelos) | 4 | ✅ funcional |
+
+## Tecnologia
+
+React + TypeScript + Vite + Tailwind CSS + shadcn/ui · Tauri 2 (Rust) · Python + FastAPI · SQLite ·
+PyTorch · Diffusers · Real-ESRGAN · SwinIR · RIFE · FFmpeg · ComfyUI (opcional).
+
+Detalhes em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Começando (desenvolvimento)
+
+```bash
+npm install                    # Tauri CLI
+npm --prefix frontend install
+(cd backend && uv sync)        # ambiente Python do backend (requer uv)
+npm run dev                    # abre o app desktop (requer Rust)
+powershell -File scripts/fetch-uv.ps1   # uma vez: uv verificado para o instalador
+npm run build                  # gera o instalador Windows (NSIS)
+npm --prefix frontend test     # testes unitários da interface
+```
+
+Só a interface, no navegador: `npm --prefix frontend run dev` → http://127.0.0.1:1420.
+
+Verificação do ambiente: `scripts/check-env.ps1`.
+Guia completo: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Instalação para usuários: [docs/INSTALL.md](docs/INSTALL.md).
+
+## Estrutura
+
+```
+frontend/     Interface React (Vite)
+src-tauri/    Shell desktop Tauri 2 / Rust
+backend/      API local FastAPI + SQLite + fila
+ai-engine/    Adaptadores de motores de IA            (Fase 4+)
+models/       Registro de modelos (pesos não versionados)
+workflows/    Workflows (ComfyUI / pipelines)
+storage/      Dados de desenvolvimento (não versionados)
+docs/         Documentação técnica
+scripts/      Scripts de verificação e build
+installers/   Configuração dos instaladores MSI/NSIS/DMG (Fase 11)
+tests/        Testes de integração e multiplataforma
+```
+
+## Princípios
+
+- **Nada é simulado.** Nenhum botão sem função, nenhum resultado de IA falso.
+- **Local e privado.** O backend escuta apenas em `127.0.0.1`; seus arquivos não saem do computador.
+- **Licenças verificadas.** Código e pesos de cada modelo são avaliados separadamente — ver [docs/MODEL_LICENSES.md](docs/MODEL_LICENSES.md).
+
+## Licença
+
+Código-fonte sob a [licença MIT](LICENSE). Modelos de IA têm licenças próprias, exibidas no app antes de qualquer download.
+
+Contribuições são bem-vindas — leia o [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,0 +1,145 @@
+import hashlib
+import io
+import time
+
+import pytest
+
+from free_magic_backend.engines import catalog, hardware
+from free_magic_backend.engines import manager as mgr
+from tests.conftest import image_bytes, upload
+
+
+def nv(driver, cc="8.6", vram=24 * 2**30):
+    return [{"vendor": "NVIDIA", "name": "GPU", "driver": driver, "computeCapability": cc, "vramTotal": vram}]
+
+
+@pytest.mark.parametrize(("gpus", "variant"), [
+    (nv("621.24", "8.6"), "cu132"),
+    (nv("580.88", "7.5"), "cu132"),
+    (nv("566.36", "8.9"), "cu126"),       # driver antigo
+    (nv("621.24", "6.1"), "cu126"),       # Pascal
+    (nv("472.12", "7.5"), "cpu"),         # driver muito antigo
+    ([{"vendor": "AMD", "name": "Radeon", "driver": "1", "computeCapability": None, "vramTotal": 1}], "cpu"),
+    ([], "cpu"),
+])
+def test_recommendation(gpus, variant):
+    assert hardware.recommend(gpus)["variant"] == variant
+
+
+def test_detect_real_machine(tmp_path):
+    hw = hardware.detect({"data": tmp_path})
+    assert hw["ram"]["total"] > 0 and hw["cpu"]["logicalCores"] >= 1
+    assert hw["disks"]["data"]["free"] > 0
+    assert hw["recommendation"]["variant"] in catalog.RUNTIME_VARIANTS
+
+
+def test_catalog_integrity():
+    for m in catalog.MODELS.values():
+        assert m.engine in catalog.ENGINES
+        for f in m.files:
+            assert len(f.sha256) == 64 and f.size > 0
+            mgr.check_url(f.url)  # todas as URLs oficiais estão na lista permitida
+
+
+@pytest.mark.parametrize("url", ["http://github.com/x.pth", "https://evil.example/x.pth", "file:///c:/x"])
+def test_url_allowlist(url):
+    with pytest.raises(mgr.EngineError):
+        mgr.check_url(url)
+
+
+class FakeResp(io.BytesIO):
+    status = 200
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+@pytest.fixture
+def fake_model(monkeypatch):
+    data = b"pesos-de-teste" * 5000
+    spec = catalog.ModelSpec(
+        "teste-x4", "realesrgan", "Teste", "", "v1", 4,
+        (catalog.ModelFile("https://github.com/o/r/releases/download/v1/teste.pth",
+                           hashlib.sha256(data).hexdigest(), len(data)),),
+        "MIT", "MIT", "https://github.com/o/r", True, "2026-12-05")
+    monkeypatch.setitem(catalog.MODELS, spec.id, spec)
+    monkeypatch.setattr(mgr, "MODELS", catalog.MODELS)
+    served = {"data": data}
+
+    class Opener:
+        def open(self, req, timeout=None):
+            return FakeResp(served["data"])
+
+    monkeypatch.setattr(mgr, "_opener", Opener())
+    return spec, served
+
+
+def wait_op(client, op_id, timeout=20):
+    end = time.time() + timeout
+    while time.time() < end:
+        op = next(o for o in client.get("/operations").json() if o["id"] == op_id)
+        if op["status"] in ("completed", "failed", "cancelled"):
+            return op
+        time.sleep(0.05)
+    raise AssertionError(op)
+
+
+def test_download_requires_confirmation(client, fake_model):
+    r = client.post("/models/teste-x4/download", json={})
+    assert r.status_code == 400
+
+
+def test_download_verifies_and_installs(client, fake_model):
+    spec, _ = fake_model
+    op = client.post("/models/teste-x4/download", json={"confirm": True}).json()
+    done = wait_op(client, op["id"])
+    assert done["status"] == "completed", done
+    m = next(m for m in client.get("/models").json()["models"] if m["id"] == spec.id)
+    assert m["installed"] and m["path"]
+    # já instalado → recusa novo download
+    assert client.post("/models/teste-x4/download", json={"confirm": True}).status_code == 409
+    assert client.delete("/models/teste-x4").status_code == 200
+    m = next(m for m in client.get("/models").json()["models"] if m["id"] == spec.id)
+    assert not m["installed"]
+
+
+def test_download_rejects_bad_checksum(client, fake_model):
+    _, served = fake_model
+    served["data"] = b"x" * len(served["data"])  # mesmo tamanho, conteúdo adulterado
+    op = client.post("/models/teste-x4/download", json={"confirm": True}).json()
+    done = wait_op(client, op["id"])
+    assert done["status"] == "failed" and "SHA-256" in done["error"]
+    m = next(m for m in client.get("/models").json()["models"] if m["id"] == "teste-x4")
+    assert not m["installed"]
+
+
+def test_models_dir_rules(client, tmp_path):
+    assert client.put("/settings/models-dir", json={"path": "relativo"}).status_code == 400
+    assert client.put("/settings/models-dir", json={"path": str(tmp_path / "install" / "m")}).status_code == 400
+    r = client.put("/settings/models-dir", json={"path": str(tmp_path / "modelos")})
+    assert r.status_code == 200
+    assert client.get("/models").json()["modelsDir"] == str((tmp_path / "modelos").resolve())
+
+
+def test_upscale_requires_runtime_and_model(client, monkeypatch, fake_model):
+    asset = upload(client, image_bytes()).json()["asset"]
+    r = client.post("/jobs", json={"type": "upscale", "input_asset_id": asset["id"], "params": {"model": "teste-x4"}})
+    assert r.status_code == 400  # runtime e modelo ausentes
+    # internos nunca vêm da interface
+    engines = client.app.state.engines
+    monkeypatch.setattr(engines, "runtime", lambda refresh=False: {"ready": True})
+    r = client.post("/jobs", json={"type": "upscale", "input_asset_id": asset["id"],
+                                   "params": {"model": "teste-x4", "model_path": "C:/evil.pth"}})
+    assert r.status_code == 400 and "modelo" in r.json()["detail"]
+
+
+def test_engine_routes(client):
+    hw = client.get("/engines/hardware").json()
+    assert "gpus" in hw and "recommendation" in hw
+    rt = client.get("/engines/runtime").json()
+    assert {v["id"] for v in rt["variants"]} == {"cu132", "cu126", "cpu"}
+    assert client.get("/engines").json()[0]["id"] == "realesrgan"
+    assert client.post("/engines/runtime", json={"variant": "rocm"}).status_code == 422

@@ -1,0 +1,76 @@
+[project]
+name = "free-magic-backend"
+version = "0.4.0"
+description = "FREE MAGIC — backend local (FastAPI + SQLite + fila de processamento)"
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "websockets>=13",
+  "python-multipart>=0.0.9",
+  "pillow>=10.4",
+  "psutil>=6",
+]
+
+# Runtime de IA (PyTorch + spandrel). Instalado pelo AI Engine Manager, com autorização, em UMA das
+# variantes abaixo (mutuamente exclusivas). spandrel (MIT) carrega arquiteturas de super-resolução
+# (Real-ESRGAN, SwinIR…) a partir dos pesos, sem executar código de pickle arbitrário.
+[project.optional-dependencies]
+cpu = ["torch==2.15.*", "torchvision", "spandrel>=0.4"]
+cu132 = ["torch==2.15.*", "torchvision", "spandrel>=0.4"]   # NVIDIA, driver >= 580.88, GPU Turing (RTX 20) ou mais nova
+cu126 = ["torch==2.14.*", "torchvision", "spandrel>=0.4"]   # NVIDIA, driver >= 528.33 ou GPU Pascal/Maxwell
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6"]
+
+[tool.uv]
+# O backend é executado a partir desta pasta (python -m free_magic_backend); não é publicado como pacote.
+package = false
+# Usa o repositório de certificados do sistema (necessário com antivírus/proxies que inspecionam HTTPS)
+system-certs = true
+# O app é distribuído somente para Windows x64
+environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]
+conflicts = [[{ extra = "cpu" }, { extra = "cu132" }, { extra = "cu126" }]]
+
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cpu", extra = "cpu" },
+  { index = "pytorch-cu132", extra = "cu132" },
+  { index = "pytorch-cu126", extra = "cu126" },
+]
+torchvision = [
+  { index = "pytorch-cpu", extra = "cpu" },
+  { index = "pytorch-cu132", extra = "cu132" },
+  { index = "pytorch-cu126", extra = "cu126" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = ["S101"]  # assert em testes
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E501"]

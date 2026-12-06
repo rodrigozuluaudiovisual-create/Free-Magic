@@ -1,0 +1,60 @@
+# Licenças de motores e modelos
+
+A licença do **código** e a licença dos **pesos** de um modelo são avaliadas separadamente.
+Esta tabela é o levantamento inicial (Fase 1). **Cada linha deve ser reconfirmada na fonte oficial na fase de integração**
+(licenças mudam entre versões) e o resultado gravado no registro de modelos com a data da verificação.
+
+Legenda: ✅ permissiva · ⚠️ uso com restrições (aviso obrigatório) · ⛔ não comercial / incompatível como padrão.
+
+## Bibliotecas e ferramentas
+
+| Componente | Licença | Observação |
+|---|---|---|
+| PyTorch | BSD-3-Clause ✅ | |
+| Hugging Face Diffusers | Apache-2.0 ✅ | |
+| FastAPI / Uvicorn | MIT / BSD-3 ✅ | |
+| Tauri 2 | MIT ou Apache-2.0 ✅ | |
+| uv (Astral) | MIT ou Apache-2.0 ✅ | sidecar para provisionar o Python |
+| FFmpeg | LGPL-2.1+ ✅ / GPL ⚠️ | distribuir build **LGPL** (sem `--enable-gpl`); builds "full" são GPL |
+| ComfyUI | GPL-3.0 ⚠️ | integração opcional, instalada à parte e acessada via HTTP como processo separado |
+
+## Modelos — candidatos por módulo
+
+| Módulo | Modelo | Código | Pesos | Padrão? |
+|---|---|---|---|---|
+| Upscaler | Real-ESRGAN (x4plus, x2plus, anime) | BSD-3-Clause | BSD-3-Clause ✅ | sim |
+| Upscaler | SwinIR | Apache-2.0 | Apache-2.0 ✅ | sim |
+| Enhancer (rostos) | GFPGAN v1.4 | Apache-2.0 | verificar ⚠️ | candidato |
+| Enhancer (rostos) | CodeFormer | S-Lab License 1.0 | não comercial ⛔ | apenas opcional |
+| Generator | Stable Diffusion 1.5 | Apache-2.0 (Diffusers) | CreativeML OpenRAIL-M ⚠️ | candidato (baixo VRAM) |
+| Generator | SDXL 1.0 | Apache-2.0 | CreativeML OpenRAIL++-M ⚠️ | candidato |
+| Generator | FLUX.1 [schnell] | Apache-2.0 | Apache-2.0 ✅ | candidato (alto VRAM) |
+| Generator | FLUX.1 [dev] | — | não comercial ⛔ | apenas opcional |
+| Generator | Stable Diffusion 3.5 | — | Stability Community License ⚠️ | opcional |
+| Relighting | IC-Light | Apache-2.0 | verificar ⚠️ | candidato |
+| Editor (inpainting/remoção) | LaMa | Apache-2.0 | Apache-2.0 ✅ | candidato |
+| Editor (máscaras) | Segment Anything 2 | Apache-2.0 | Apache-2.0 ✅ | candidato |
+| Editor (fundo) | BiRefNet | MIT | MIT ✅ | candidato |
+| Editor (fundo) | BRIA RMBG 1.4 / 2.0 | — | não comercial ⛔ | apenas opcional |
+| Video (interpolação) | RIFE / Practical-RIFE | MIT | MIT ✅ | sim |
+| Video (geração) | Wan 2.1 / 2.2 | Apache-2.0 | Apache-2.0 ✅ | candidato (CUDA) |
+| Video (geração) | CogVideoX-2B | Apache-2.0 | Apache-2.0 ✅ | candidato |
+| Video (geração) | LTX-Video | Apache-2.0 | licença própria ⚠️ | verificar |
+| Video (geração) | HunyuanVideo | — | Tencent Community License (restrições territoriais) ⚠️ | opcional |
+
+## Política
+
+1. Modelos **padrão** devem ter pesos com licença permissiva (✅) ou OpenRAIL (⚠️, com aviso).
+2. Modelos ⛔ nunca são baixados automaticamente; ficam em “Modelos opcionais” com a licença exibida e aceite explícito.
+3. Modelos que exigem aceite no Hugging Face usam o token do próprio usuário, guardado no cofre do sistema.
+4. Nenhum peso de modelo é versionado neste repositório (`models/` contém apenas o registro).
+
+## Componentes adicionados na v0.4.0 (verificados em 2026-12-05)
+
+| Componente | Licença | Uso |
+|---|---|---|
+| uv 0.13.13 (embutido no instalador) | MIT ou Apache-2.0 ✅ | provisiona Python e pacotes; licença copiada para `uv/LICENSE-MIT` |
+| spandrel | MIT ✅ | carrega arquiteturas de super-resolução com unpickler restrito |
+| torchvision | BSD-3-Clause ✅ | dependência do spandrel |
+| psutil | BSD-3-Clause ✅ | RAM/CPU/rede |
+| Real-ESRGAN x4plus, x2plus, general-x4v3, x4plus anime 6B | BSD-3-Clause ✅ (código e pesos, release oficial) | Upscaler padrão |
