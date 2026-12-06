@@ -81,3 +81,11 @@ Descartado: RMBG-2.0 (BRIA) — pesos CC BY-NC 4.0, proíbem uso comercial.
 | Componente | Licença | Uso |
 |---|---|---|
 | SDXL Inpainting 0.1 — UNet (diffusers/stable-diffusion-xl-1.0-inpainting-0.1, rev 115134f) | CreativeML Open RAIL++-M ⚠️ | inpainting/outpainting; uso comercial permitido com restrições de uso — aviso exibido antes do download |
+
+## Adicionados na v0.9.0 (verificados em 2026-12-05)
+
+| Componente | Licença | Uso |
+|---|---|---|
+| InstructPix2Pix (timbrooks/instruct-pix2pix, rev 31519b5, variante fp16) | MIT | edição por comandos de texto |
+| Realistic Vision 5.1 (stablediffusionapi/realistic-vision-v51, rev 19e3643) | CreativeML Open RAIL-M ⚠️ | modelo base do relighting; uso comercial permitido com restrições de uso — aviso exibido antes do download |
+| IC-Light FC (lllyasviel/ic-light, rev 9cad187) | código Apache-2.0 · pesos CreativeML Open RAIL-M ⚠️ | relighting; pesos somados aos do Realistic Vision 5.1 em memória |

@@ -86,6 +86,8 @@ def export_image(input_path: str, params: dict[str, Any], ctx: TaskContext) -> d
 from .background import RemoveBgParams  # noqa: E402
 from .generate import GenerateParams  # noqa: E402
 from .inpaint import InpaintParams  # noqa: E402
+from .relight import RelightParams  # noqa: E402
+from .textedit import TextEditParams  # noqa: E402
 from .upscale import EnhanceParams, UpscaleParams  # noqa: E402
 
 TASKS: dict[str, TaskSpec] = {
@@ -128,6 +130,26 @@ TASKS: dict[str, TaskSpec] = {
         needs_model=True,
         needs_cuda=True,
         suffix=lambda p: f"{p.mode}-seed{p.seed}",  # type: ignore[attr-defined]
+    ),
+    "text_edit": TaskSpec(
+        label="Edição por texto",
+        entrypoint="free_magic_backend.jobs.textedit:edit_by_text",
+        params_model=TextEditParams,
+        output_ext=lambda p: {"png": "png", "jpeg": "jpg"}[p.format],  # type: ignore[attr-defined]
+        model=lambda p: p.model,  # type: ignore[attr-defined]
+        needs_model=True,
+        needs_cuda=True,
+        suffix=lambda p: f"texto-seed{p.seed}",  # type: ignore[attr-defined]
+    ),
+    "relight": TaskSpec(
+        label="Relighting",
+        entrypoint="free_magic_backend.jobs.relight:relight_image",
+        params_model=RelightParams,
+        output_ext=lambda p: {"png": "png", "jpeg": "jpg"}[p.format],  # type: ignore[attr-defined]
+        model=lambda p: p.model,  # type: ignore[attr-defined]
+        needs_model=True,
+        needs_cuda=True,
+        suffix=lambda p: f"luz-{p.direction}-seed{p.seed}",  # type: ignore[attr-defined]
     ),
     "remove_bg": TaskSpec(
         label="Remoção de fundo",

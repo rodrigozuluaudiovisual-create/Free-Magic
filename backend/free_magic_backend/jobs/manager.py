@@ -118,7 +118,8 @@ class JobManager:
             raise JobError(f"tipo de tarefa desconhecido: {job_type}")
         try:
             # Campos internos (caminho do modelo, limites) nunca vêm da interface
-            params = {k: v for k, v in params.items() if k not in ("model_path", "base_model_path", "max_pixels")}
+            internal = ("model_path", "base_model_path", "required_paths", "max_pixels")
+            params = {k: v for k, v in params.items() if k not in internal}
             validated = spec.params_model(**params)
         except ValidationError as e:
             raise JobError(f"parâmetros inválidos: {e.errors(include_url=False)}") from e
@@ -229,6 +230,7 @@ class JobManager:
                     await self._emit(self.get(job_id))
                     return
                 params["base_model_path"] = str(base)
+                params["required_paths"] = {r: str(self.model_path(r)) for r in req}
         output = self.library.dated_dir("processed", "image") / f"{job_id[:8]}_{display_name}"
 
         self.db.execute("UPDATE jobs SET status='running', started_at=?, progress=0, message=? WHERE id=?",

@@ -1,7 +1,7 @@
 {
   "name": "free-magic",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "FREE MAGIC — Open Source AI Creative Studio",
   "license": "MIT",
   "scripts": {

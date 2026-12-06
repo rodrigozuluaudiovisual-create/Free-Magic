@@ -239,3 +239,34 @@ def test_inpaint_requires_base_model(client, monkeypatch):
                                    "params": {"model": "sdxl-inpaint-0.1", "mask": _mask_b64(),
                                               "base_model_path": "C:/evil"}})
     assert r.status_code == 400 and "modelo" in r.json()["detail"]
+
+
+def test_textedit_and_relight_params():
+    from free_magic_backend.jobs.relight import RelightParams, light_gradient, work_size
+    from free_magic_backend.jobs.textedit import TextEditParams, fit_long_side
+
+    assert fit_long_side(4000, 3000, 768) == (768, 576)
+    p = TextEditParams(model="instruct-pix2pix", instruction="make it winter")
+    assert 0 <= p.seed < 2**32 and p.resolution == 768
+    with pytest.raises(ValueError):
+        TextEditParams(model="instruct-pix2pix", instruction="")
+    w, h = work_size(1920, 1080)
+    assert w % 64 == 0 and h % 64 == 0 and w > h
+    g = light_gradient("left", 64, 32)
+    assert g.shape == (32, 64, 3) and g[0, 0, 0] == 255 and g[0, -1, 0] == 0
+    assert light_gradient("bottom", 8, 16)[-1, 0, 0] == 255
+    with pytest.raises(ValueError):
+        RelightParams(model="iclight-fc", prompt="sunset", direction="diagonal")
+
+
+def test_relight_requires_dependencies(client, monkeypatch):
+    engines = client.app.state.engines
+    m = next(m for m in client.get("/models").json()["models"] if m["id"] == "iclight-fc")
+    assert set(m["requires"]) == {"realistic-vision-5.1", "birefnet-general"}
+    monkeypatch.setattr(engines, "runtime", lambda refresh=False: {"ready": True, "device": "cuda"})
+    asset = upload(client, image_bytes()).json()["asset"]
+    for typ, params in (("relight", {"model": "iclight-fc", "prompt": "sunset light",
+                                     "required_paths": {"birefnet-general": "C:/evil"}}),
+                        ("text_edit", {"model": "instruct-pix2pix", "instruction": "make it winter"})):
+        r = client.post("/jobs", json={"type": typ, "input_asset_id": asset["id"], "params": params})
+        assert r.status_code == 400 and "modelo" in r.json()["detail"]

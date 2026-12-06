@@ -8,6 +8,7 @@ import { LibraryView } from '@/components/workspace/LibraryView'
 import { ModulePlaceholder } from '@/components/workspace/ModulePlaceholder'
 import { EnginesView } from '@/components/workspace/EnginesView'
 import { EditorPanel } from '@/components/workspace/EditorPanel'
+import { PromptEditPanel } from '@/components/workspace/PromptEditPanel'
 import { GeneratorPanel } from '@/components/workspace/GeneratorPanel'
 import { QueueView } from '@/components/workspace/QueueView'
 import { UpscalePanel } from '@/components/workspace/UpscalePanel'
@@ -191,6 +192,13 @@ function Studio() {
             <GeneratorPanel
               image={primary}
               onOpenResult={(out, input) => void (input ? openAsset(input, out) : openAsset(out))}
+              onGoToEngines={() => selectModule('engines')}
+            />
+          ) : module.id === 'relight' ? (
+            <PromptEditPanel
+              kind="relight"
+              image={primary}
+              onOpenResult={(input, out) => void openAsset(input, out)}
               onGoToEngines={() => selectModule('engines')}
             />
           ) : module.id === 'editor' ? (

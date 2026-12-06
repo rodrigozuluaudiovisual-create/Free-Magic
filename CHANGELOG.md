@@ -4,6 +4,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-05 — Fase 8 (parte 3): edição por texto e AI Relighting
+
+### Adicionado
+- **AI Image Editor · Texto**: edita a imagem seguindo um comando em inglês ("make it winter", "turn the car
+  red") com InstructPix2Pix (MIT). Resolução de trabalho 512/768/1024 px e controle de fidelidade à original.
+- **AI Relighting** (módulo agora funcional): IC-Light FC sobre Realistic Vision 5.1. O assunto é recortado com
+  BiRefNet, a direção da luz (esquerda, direita, cima, baixo ou livre) e o ambiente vêm do texto, e uma segunda
+  passada em 1,5× refina os detalhes.
+- Modelos podem depender de vários outros (o IC-Light exige Realistic Vision 5.1 e BiRefNet); os caminhos são
+  sempre definidos pelo servidor.
+
 ## [0.8.0] — 2026-12-05 — Fase 8 (parte 2): inpainting e outpainting
 
 ### Adicionado

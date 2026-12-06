@@ -47,13 +47,8 @@ def remove_background(input_path: str, params: dict[str, Any], ctx: TaskContext)
     p = RemoveBgParams(**params)
     if not p.model_path:
         raise RuntimeError("modelo não informado")
-    os.environ.setdefault("HF_HUB_OFFLINE", "1")
-    os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
-    # o código do modelo é copiado como módulo Python: mantém essa cópia junto aos modelos, não no perfil
-    os.environ.setdefault("HF_MODULES_CACHE", str(Path(p.model_path).parent / "_hf_modules"))
     import torch
     from PIL import Image, ImageOps
-    from transformers import AutoModelForImageSegmentation
 
     from ..media import to_display_mode
 
@@ -73,21 +68,7 @@ def remove_background(input_path: str, params: dict[str, Any], ctx: TaskContext)
         raise RuntimeError(f"imagem de {w}×{h} px excede o limite de {p.max_pixels // 1_000_000} megapixels")
 
     ctx.progress(0.08, f"Carregando modelo em {'GPU' if half else 'CPU'}")
-    model = AutoModelForImageSegmentation.from_pretrained(
-        p.model_path, trust_remote_code=True, local_files_only=True)
-    model.to(device).eval()
-    if half:
-        model.half()
-
-    ctx.progress(0.5, "Segmentando")
-    x = torch.from_numpy(_normalized(rgb.resize((SIZE, SIZE), Image.Resampling.BILINEAR))).to(device)
-    with torch.inference_mode():
-        pred = model(x.half() if half else x)[-1].sigmoid()
-    mask = torch.nn.functional.interpolate(pred.float(), size=(h, w), mode="bilinear", align_corners=False)
-    alpha = Image.fromarray((mask[0, 0].clamp(0, 1).mul(255).round().byte().cpu().numpy()), "L")
-    del model, x, pred, mask
-    if half:
-        torch.cuda.empty_cache()
+    alpha = segment(rgb, p.model_path, device, on_loaded=lambda: ctx.progress(0.5, "Segmentando"))
 
     ctx.progress(0.9, "Compondo")
     if p.output == "mask":
@@ -111,6 +92,35 @@ def remove_background(input_path: str, params: dict[str, Any], ctx: TaskContext)
     ctx.progress(1.0, "Concluído")
     coverage = sum(i * n for i, n in enumerate(alpha.histogram())) / (255 * w * h)
     return {"width": w, "height": h, "device": device.type, "output": p.output, "coverage": round(coverage, 4)}
+
+
+def segment(rgb: Any, model_path: str, device: Any, on_loaded: Any = None) -> Any:
+    """Máscara (PIL "L", tamanho da imagem) do objeto principal, via BiRefNet. Também usada pelo relighting."""
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+    # o código do modelo é copiado como módulo Python: mantém essa cópia junto aos modelos, não no perfil
+    os.environ.setdefault("HF_MODULES_CACHE", str(Path(model_path).parent / "_hf_modules"))
+    import torch
+    from PIL import Image
+    from transformers import AutoModelForImageSegmentation
+
+    half = device.type == "cuda"
+    w, h = rgb.size
+    model = AutoModelForImageSegmentation.from_pretrained(model_path, trust_remote_code=True, local_files_only=True)
+    model.to(device).eval()
+    if half:
+        model.half()
+    if on_loaded:
+        on_loaded()
+    x = torch.from_numpy(_normalized(rgb.resize((SIZE, SIZE), Image.Resampling.BILINEAR))).to(device)
+    with torch.inference_mode():
+        pred = model(x.half() if half else x)[-1].sigmoid()
+    mask = torch.nn.functional.interpolate(pred.float(), size=(h, w), mode="bilinear", align_corners=False)
+    alpha = Image.fromarray(mask[0, 0].clamp(0, 1).mul(255).round().byte().cpu().numpy(), "L")
+    del model, x, pred, mask
+    if half:
+        torch.cuda.empty_cache()
+    return alpha
 
 
 def _normalized(im: Any) -> Any:

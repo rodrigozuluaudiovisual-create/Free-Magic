@@ -100,6 +100,10 @@ ENGINES: dict[str, EngineSpec] = {
     "diffusers": EngineSpec(
         "diffusers", "Diffusers (Stable Diffusion XL)", "Geração texto → imagem e imagem → imagem.",
         "generator", "https://github.com/huggingface/diffusers", "Apache-2.0"),
+    "sd15": EngineSpec(
+        "sd15", "Diffusers (Stable Diffusion 1.5)",
+        "Edição por comandos de texto (InstructPix2Pix) e relighting (IC-Light).",
+        "editor", "https://github.com/huggingface/diffusers", "Apache-2.0"),
     "birefnet": EngineSpec(
         "birefnet", "BiRefNet", "Segmentação de alta resolução para remover o fundo de imagens.",
         "editor", "https://github.com/ZhengPeng7/BiRefNet", "MIT"),
@@ -151,6 +155,49 @@ _INPAINT_FILES = (
      "6470840731e98cc16713ddf3ac7ee458c9fdbcb881a98c6727cd4a938f227d3f", 5135178560),
 )
 
+_IP2P_REV = "31519b5cb02a7fd89b906d88731cd4d6a7bbf88d"
+_IP2P = f"https://huggingface.co/timbrooks/instruct-pix2pix/resolve/{_IP2P_REV}"
+_IP2P_FILES = (
+    ("model_index.json", "4ccaf9b31f00937caf1c61578c497b53d63131a830fc08f812b2b55d86c9855e", 616),
+    ("scheduler/scheduler_config.json", "81fe3f35ef35556fed140f94a61fbefcb3982cbd771686014c9be00435c3bbcc", 569),
+    ("text_encoder/config.json", "c90121fab17b226c98ae813c1778add7edbdcbdcf7ceaff7aa197fdf8c8a6b3a", 617),
+    ("text_encoder/model.fp16.safetensors",
+     "77795e2023adcf39bc29a884661950380bd093cf0750a966d473d1718dc9ef4e", 246144864),
+    ("tokenizer/merges.txt", "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a", 524619),
+    ("tokenizer/special_tokens_map.json", "c4864a9376a8401918425bed71fc14fc0e81f9b59ec45c1cf96cccb2df508eac", 472),
+    ("tokenizer/tokenizer_config.json", "00439066fcba73de57644cf41e4e3b9f2dbb09d7f3fc2005898ba52399045882", 806),
+    ("tokenizer/vocab.json", "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349", 1059962),
+    ("unet/config.json", "f6c4ea486da4d813c389de1fc405fcb64139ca18f0729733dc177dad17854347", 1021),
+    ("unet/diffusion_pytorch_model.fp16.safetensors",
+     "0d6bbc0a95dd125196d327a660b43d24c56f433eb30d2776f1327fb86bd38f78", 1719148344),
+    ("vae/config.json", "46621c584ebe6666853057a58a4a60047f18f8b83a16cf4603e8359a91e485f6", 553),
+    ("vae/diffusion_pytorch_model.fp16.safetensors",
+     "4fbcf0ebe55a0984f5a5e00d8c4521d52359af7229bb4d81890039d2aa16dd7c", 167335342),
+)
+
+_RV_REV = "19e3643d7d963c156d01537188ec08f0b79a514a"
+_RV = f"https://huggingface.co/stablediffusionapi/realistic-vision-v51/resolve/{_RV_REV}"
+_RV_FILES = (
+    ("model_index.json", "1f51e3fda67b540853ca29696dd163948ef44173af5522a0f77cbef877ecd6f1", 629),
+    ("scheduler/scheduler_config.json", "293564f05fabdc53b2b31cd5dc9c5048592311be1a4145ff415eeeb2b0f55f00", 379),
+    ("text_encoder/config.json", "5f0da673a5ddb4dcd74f304aa76da744c8b3d9dbada5bc5adfa711e7b4d80ddb", 560),
+    ("text_encoder/model.safetensors", "9706025d0e3053a3cdcc7e6cfa495c5ad951267a29ad08644aadb684ae217e7e", 246144152),
+    ("tokenizer/merges.txt", "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a", 524619),
+    ("tokenizer/special_tokens_map.json", "6a757fc443f84ad1def3b893aac3858178f2a1513e3cf97b35ff131b5d88edd5", 586),
+    ("tokenizer/tokenizer_config.json", "7eb36a76a02551ce8583dbee08d062e672997a5fe1db82ebc642d88c7e79cc96", 704),
+    ("tokenizer/vocab.json", "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349", 1059962),
+    ("unet/config.json", "e25cdfe978891263164028c81c0ea9ab97e44182af6ba444f0d0cd2248e8e151", 1784),
+    ("unet/diffusion_pytorch_model.safetensors",
+     "c150f632d0c2338a50224504fa238f716cf50fb680897b0330563d2ff7bbf0e7", 1719125304),
+    ("vae/config.json", "21b149c56cc3fd87620e9b97449ac0199af0001294afe563beb09ada7b6bf72b", 606),
+    ("vae/diffusion_pytorch_model.safetensors",
+     "3e4c08995484ee61270175e9e7a072b66a6e4eeb5f0c266667fe1f45b90daf9a", 167335342),
+)
+_ICLIGHT_REV = "9cad1878695f546a7fb9eaca14e2a89131ba5ffe"
+
+_RAIL_NOTE = ("Uso comercial permitido, com restrições de uso (sem conteúdo ilegal, enganoso ou que viole direitos "
+              "de terceiros). Leia a licença antes de usar.")
+
 _ESRGAN_LICENSE = "https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE"
 _REL = "https://github.com/xinntao/Real-ESRGAN/releases/download"
 
@@ -200,6 +247,28 @@ MODELS: dict[str, ModelSpec] = {
                   requires=("sdxl-base-1.0",),
                   license_note="Uso comercial permitido, com restrições de uso (sem conteúdo ilegal, enganoso "
                                "ou que viole direitos de terceiros). Leia a licença antes de usar."),
+        ModelSpec("instruct-pix2pix", "sd15", "InstructPix2Pix",
+                  "Edita a imagem seguindo um comando em inglês (ex.: \"make it winter\", \"turn the sky pink\").",
+                  f"rev {_IP2P_REV[:7]}", 1,
+                  tuple(ModelFile(f"{_IP2P}/{p}", h, n, p) for p, h, n in _IP2P_FILES),
+                  "Apache-2.0 (Diffusers)", "MIT", "https://huggingface.co/timbrooks/instruct-pix2pix",
+                  True, "2026-12-05", ("edição por texto",), kind="folder", min_vram_gb=6),
+        ModelSpec("realistic-vision-5.1", "sd15", "Realistic Vision 5.1 (SD 1.5)",
+                  "Modelo base fotorrealista usado pelo IC-Light no relighting. FP16.",
+                  f"rev {_RV_REV[:7]}", 1,
+                  tuple(ModelFile(f"{_RV}/{p}", h, n, p) for p, h, n in _RV_FILES),
+                  "Apache-2.0 (Diffusers)", "CreativeML Open RAIL-M",
+                  "https://huggingface.co/stablediffusionapi/realistic-vision-v51",
+                  True, "2026-12-05", ("base",), kind="folder", min_vram_gb=6, license_note=_RAIL_NOTE),
+        ModelSpec("iclight-fc", "sd15", "IC-Light (relighting)",
+                  "Reilumina pessoas e objetos: recorta o assunto (BiRefNet) e recria a luz e o ambiente pelo prompt "
+                  "e pela direção escolhida.",
+                  f"rev {_ICLIGHT_REV[:7]}", 1,
+                  (ModelFile(f"https://huggingface.co/lllyasviel/ic-light/resolve/{_ICLIGHT_REV}/iclight_sd15_fc.safetensors",
+                             "a033fbaaa2f3f7859fa6a4477ee63ebbf9c116bf3569d5811856d2807f3468cd", 1719148312),),
+                  "Apache-2.0", "CreativeML Open RAIL-M", "https://github.com/lllyasviel/IC-Light",
+                  True, "2026-12-05", ("relighting",), kind="folder", min_vram_gb=6,
+                  requires=("realistic-vision-5.1", "birefnet-general"), license_note=_RAIL_NOTE),
         ModelSpec("birefnet-general", "birefnet", "BiRefNet (geral)",
                   "Remove o fundo de fotos, produtos e pessoas com bordas finas (cabelo, folhas). GPU ou CPU.",
                   f"rev {_BIREFNET_REV[:7]}", 1,
