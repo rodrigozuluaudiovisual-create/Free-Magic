@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-06 — Fase 9 (parte 2): geração de vídeo
+
+### Adicionado
+- **Video Studio · Gerar**: texto → vídeo e imagem → vídeo (a imagem vira o primeiro quadro) com
+  Wan 2.2 TI2V 5B (Apache-2.0), em 720p (1280×704 ou 704×1280), 24 fps, 2 / 3,4 / 5 s; seed e passos.
+- Modelo Wan 2.2 TI2V 5B (≈ 34 GB) no AI Engine Manager, revisão fixada e SHA-256 de cada arquivo.
+  Roda com descarregamento para a RAM (offload), cabendo em GPUs de 16–24 GB.
+
 ## [0.10.0] — 2026-12-06 — Fase 9 (parte 1): Video Studio
 
 ### Adicionado

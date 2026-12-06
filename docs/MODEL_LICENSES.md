@@ -96,3 +96,9 @@ Descartado: RMBG-2.0 (BRIA) — pesos CC BY-NC 4.0, proíbem uso comercial.
 |---|---|---|
 | PyAV 19 (`av`, PyPI) | BSD-3-Clause | leitura/gravação de vídeo. A roda do PyPI traz as bibliotecas do FFmpeg (LGPL-3.0) compiladas com x264/x265 (GPL); ela é baixada do PyPI pelo runtime do usuário e **não é redistribuída** pelo instalador do FREE MAGIC |
 | RIFE v4.26 — `RIFEv4.26_0921.zip` (hzwer/RIFE, rev 01fdc7e) | código e pesos MIT | interpolação de quadros; arquitetura IFNet adaptada em `backend/free_magic_backend/jobs/rife_arch.py` com atribuição |
+
+## Adicionados na v0.11.0 (verificados em 2026-12-06)
+
+| Componente | Licença | Uso |
+|---|---|---|
+| Wan 2.2 TI2V 5B (Wan-AI/Wan2.2-TI2V-5B-Diffusers, rev b8fff73) — transformer, UMT5-XXL, VAE | Apache-2.0 (código e pesos) | geração de vídeo a partir de texto ou imagem |

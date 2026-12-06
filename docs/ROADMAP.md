@@ -14,7 +14,7 @@ Cada fase só começa depois que a anterior estiver **implementada, testada e do
 | 6 | Image Enhancer | Restauração/nitidez com controle de intensidade; retratos com modelo de licença compatível | ✅ concluída (v0.5.0) — detalhe/ruído com intensidade; restauração de rostos pendente |
 | 7 | Image Generator | txt2img/img2img via Diffusers; negativos, proporção, resolução, seed; histórico | ✅ concluída (v0.6.0) — SDXL; ComfyUI não integrado |
 | 8 | Relighting + Image Editor | Relighting (IC-Light ou equivalente); remoção de fundo, inpainting/outpainting, edição por texto | ✅ concluída — remoção de fundo (v0.7.0), inpainting/outpainting (v0.8.0), edição por texto e relighting (v0.9.0) |
-| 9 | Video Studio | FFmpeg (decodificar/codificar MP4), RIFE (interpolação/FPS), upscale quadro a quadro, geração de vídeo onde houver hardware | em andamento — RIFE, upscale de vídeo e MP4 ✅ (v0.10.0); geração de vídeo pendente |
+| 9 | Video Studio | FFmpeg (decodificar/codificar MP4), RIFE (interpolação/FPS), upscale quadro a quadro, geração de vídeo onde houver hardware | ✅ concluída — RIFE, upscale de vídeo e MP4 (v0.10.0); geração de vídeo com Wan 2.2 (v0.11.0) |
 | 10 | Testes | CI GitHub Actions (windows-latest) + roteiro manual | planejada |
 | 11 | Instaladores e documentação final | Instalador NSIS assinável | parcial — NSIS sem assinatura gerado desde a v0.4.0 |
 

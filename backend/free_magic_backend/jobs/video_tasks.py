@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import io
 import os
+import secrets
 import zipfile
 from collections.abc import Callable, Iterator
 from fractions import Fraction
 from typing import TYPE_CHECKING, Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 
 if TYPE_CHECKING:
     from .tasks import TaskContext
@@ -26,6 +27,11 @@ MP4_AUDIO = {"aac", "mp3", "opus", "ac3", "eac3", "alac", "flac"}
 RIFE_MEMBER = "RIFEv4.26_0921/flownet.pkl"
 #: diferença média (0–1) entre quadros consecutivos acima da qual há corte de cena: não interpola, repete
 SCENE_CUT = 0.18
+#: Wan 2.2 TI2V-5B: resolução nativa 1280×704 (paisagem) ou 704×1280 (retrato), 24 fps
+WAN_SIZES = {"landscape": (1280, 704), "portrait": (704, 1280)}
+WAN_FPS = 24
+WAN_NEGATIVE = ("blurry, low quality, worst quality, jpeg artifacts, static, still frame, overexposed, "
+                "deformed, disfigured, extra fingers, bad hands, bad anatomy, text, watermark, subtitles")
 
 
 class VideoQuality(BaseModel):
@@ -40,6 +46,28 @@ class VideoQuality(BaseModel):
 class VideoUpscaleParams(VideoQuality):
     model: Literal["realesr-general-x4v3", "realesrgan-x4plus", "realesrgan-x2plus", "realesrgan-x4plus-anime"]
     scale: Literal[2, 4] = 2
+
+
+class VideoGenerateParams(BaseModel):
+    model: Literal["wan2.2-ti2v-5b"] = "wan2.2-ti2v-5b"
+    prompt: str = Field(min_length=1, max_length=2000)
+    negative_prompt: str = Field(default=WAN_NEGATIVE, max_length=2000)
+    #: "auto" segue a proporção da imagem de entrada (ou paisagem, sem imagem)
+    orientation: Literal["auto", "landscape", "portrait"] = "auto"
+    #: 4k+1 quadros a 24 fps: ~2 s, ~3,4 s, ~5 s
+    frames: Literal[49, 81, 121] = 81
+    steps: int = Field(default=40, ge=10, le=60)
+    guidance: float = Field(default=5.0, ge=1.0, le=10.0)
+    seed: int = Field(default=-1, ge=-1, le=2**32 - 1)
+    quality: Literal["high", "balanced"] = "high"
+    model_path: str | None = None
+    max_pixels: int = 400_000_000
+
+    @model_validator(mode="after")
+    def _seed(self) -> VideoGenerateParams:
+        if self.seed == -1:
+            self.seed = secrets.randbelow(2**32)
+        return self
 
 
 class VideoInterpolateParams(VideoQuality):
@@ -65,7 +93,7 @@ class _Writer:
         self.v.options = ({"preset": "p5", "rc": "vbr", "cq": "19" if hq else "25", "b": "0"} if cuda
                           else {"preset": "medium", "crf": "17" if hq else "23"})
         self.rate, self.n = rate, 0
-        self.a_in = src.streams.audio[0] if keep_audio and src.streams.audio else None
+        self.a_in = src.streams.audio[0] if keep_audio and src is not None and src.streams.audio else None
         self.a_out = None
         self.a_copy = False
         if self.a_in is not None:
@@ -295,3 +323,97 @@ def interpolate_video(input_path: str, params: dict[str, Any], ctx: TaskContext)
     ctx.progress(1.0, "Concluído")
     return {"width": ow, "height": oh, "frames": writer.n, "fps": round(float(out_rate), 3),
             "multiplier": p.multiplier, "sceneCuts": int(cuts), "device": dev.type}
+
+
+# --- geração (Wan 2.2 TI2V-5B) ------------------------------------------------------
+
+def generate_video(input_path: str | None, params: dict[str, Any], ctx: TaskContext) -> dict[str, Any]:
+    """Texto → vídeo (sem entrada) ou imagem → vídeo (a imagem vira o primeiro quadro)."""
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+    import numpy as np
+    import torch
+    from diffusers import AutoencoderKLWan, WanImageToVideoPipeline, WanPipeline
+    from PIL import Image, ImageOps
+
+    from ..media import to_display_mode
+
+    p = VideoGenerateParams(**params)
+    if not p.model_path:
+        raise RuntimeError("modelo não informado")
+    if not torch.cuda.is_available():
+        raise RuntimeError("a geração de vídeo requer uma GPU NVIDIA com CUDA")
+
+    image = None
+    if input_path:
+        ctx.progress(0.01, "Lendo imagem")
+        with Image.open(input_path) as src:
+            src.load()
+            image = to_display_mode(ImageOps.exif_transpose(src)).convert("RGB")
+    orient = p.orientation
+    if orient == "auto":
+        orient = "portrait" if image is not None and image.height > image.width else "landscape"
+    w, h = WAN_SIZES[orient]
+    if image is not None:  # recorta ao centro na proporção do vídeo, sem distorcer
+        image = ImageOps.fit(image, (w, h), Image.Resampling.LANCZOS)
+
+    big_gpu = torch.cuda.get_device_properties(0).total_memory >= 20 * 1024**3
+    gen = torch.Generator("cpu").manual_seed(p.seed)
+    cls = WanImageToVideoPipeline if image is not None else WanPipeline
+    embeds: dict[str, Any] = {}
+    if big_gpu:
+        # GPUs de 20 GB+: o codificador de texto (UMT5-XXL, ~11 GB) roda primeiro e é liberado; depois só o
+        # transformer e o VAE ficam na GPU. Mais rápido e usa bem menos RAM do que o offload automático.
+        from transformers import AutoTokenizer, UMT5EncoderModel
+
+        ctx.progress(0.03, "Codificando o texto (UMT5)")
+        tok = AutoTokenizer.from_pretrained(p.model_path, subfolder="tokenizer", local_files_only=True)
+        enc = UMT5EncoderModel.from_pretrained(p.model_path, subfolder="text_encoder", torch_dtype=torch.bfloat16,
+                                               local_files_only=True).to("cuda")
+        probe = cls(tokenizer=tok, text_encoder=enc, vae=None, scheduler=None, transformer=None)
+        with torch.inference_mode():
+            pe, ne = probe.encode_prompt(p.prompt, p.negative_prompt or None, do_classifier_free_guidance=True,
+                                         device=torch.device("cuda"))
+        embeds = {"prompt_embeds": pe, "negative_prompt_embeds": ne}
+        del probe, enc, tok
+        torch.cuda.empty_cache()
+
+    ctx.progress(0.06, "Carregando modelo (Wan 2.2 TI2V 5B)")
+    vae = AutoencoderKLWan.from_pretrained(p.model_path, subfolder="vae", torch_dtype=torch.float32,
+                                           local_files_only=True)
+    extra = {"text_encoder": None, "tokenizer": None} if big_gpu else {}
+    pipe = cls.from_pretrained(p.model_path, vae=vae, torch_dtype=torch.bfloat16, local_files_only=True, **extra)
+    pipe.set_progress_bar_config(disable=True)
+    if big_gpu:
+        pipe.to("cuda")
+    else:  # ~21 GB em bf16: só o componente em uso fica na GPU
+        pipe.enable_model_cpu_offload()
+    if hasattr(pipe.vae, "enable_tiling"):
+        pipe.vae.enable_tiling()
+    ctx.progress(0.08, "Modelo carregado")
+
+    def on_step(_pipe: Any, step: int, _t: Any, kw: dict[str, Any]) -> dict[str, Any]:
+        ctx.progress(0.08 + 0.8 * (step + 1) / p.steps, f"Gerando · passo {step + 1}/{p.steps}")
+        return kw
+
+    args: dict[str, Any] = {
+        "height": h, "width": w, "num_frames": p.frames, "num_inference_steps": p.steps,
+        "guidance_scale": p.guidance, "generator": gen, "output_type": "np", "callback_on_step_end": on_step,
+        **(embeds or {"prompt": p.prompt, "negative_prompt": p.negative_prompt or None}),
+    }
+    if image is not None:
+        args["image"] = image
+    with torch.inference_mode():
+        frames = pipe(**args).frames[0]  # (F, H, W, 3) float 0–1; inclui a decodificação pelo VAE
+    del pipe, vae
+    torch.cuda.empty_cache()
+
+    ctx.progress(0.92, "Codificando MP4")
+    writer = _Writer(str(ctx.output_path), None, w, h, Fraction(WAN_FPS), p.quality, True, False)
+    for fr in frames:
+        writer.frame(np.ascontiguousarray((np.clip(fr, 0, 1) * 255 + 0.5).astype(np.uint8)))
+    writer.close()
+    ctx.progress(1.0, "Concluído")
+    return {"seed": p.seed, "width": w, "height": h, "frames": len(frames), "fps": WAN_FPS,
+            "mode": "image-to-video" if image is not None else "text-to-video"}

@@ -3,8 +3,8 @@
 **Open Source AI Creative Studio** — aplicativo desktop para aprimoramento, reconstrução, geração e edição
 de imagens e vídeos com IA, rodando **localmente** no seu computador. Sem assinaturas, sem créditos, sem nuvem obrigatória.
 
-> **Estado atual: v0.10.0 — somente Windows 10/11 x64.**
-> Funcionais: Image Upscaler e Image Enhancer (Real-ESRGAN, GPU NVIDIA ou CPU), AI Image Generator (SDXL, GPU NVIDIA), AI Image Editor (remoção de fundo com BiRefNet; inpainting e outpainting com SDXL; edição por texto com InstructPix2Pix), AI Relighting (IC-Light), Video Studio (interpolação RIFE e upscale de vídeo), AI Engine Manager, Biblioteca, Fila. Os demais módulos estão planejados e aparecem como tal no app.
+> **Estado atual: v0.11.0 — somente Windows 10/11 x64.**
+> Funcionais: Image Upscaler e Image Enhancer (Real-ESRGAN, GPU NVIDIA ou CPU), AI Image Generator (SDXL, GPU NVIDIA), AI Image Editor (remoção de fundo com BiRefNet; inpainting e outpainting com SDXL; edição por texto com InstructPix2Pix), AI Relighting (IC-Light), Video Studio (interpolação RIFE, upscale de vídeo e geração com Wan 2.2), AI Engine Manager, Biblioteca, Fila. Os demais módulos estão planejados e aparecem como tal no app.
 > veja o [roadmap](docs/ROADMAP.md).
 
 ## Plataformas
@@ -27,7 +27,7 @@ de imagens e vídeos com IA, rodando **localmente** no seu computador. Sem assin
 | AI Image Editor — edição por comandos de texto (InstructPix2Pix) | 8 | ✅ funcional — requer GPU NVIDIA 8 GB+ |
 | AI Relighting (IC-Light) | 8 | ✅ funcional — requer GPU NVIDIA 8 GB+ |
 | Video Studio — interpolação de quadros (RIFE) e upscale de vídeo (Real-ESRGAN) | 9 | ✅ funcional — GPU NVIDIA ou CPU |
-| Video Studio — geração de vídeo (texto/imagem → vídeo) | 9 | planejado |
+| Video Studio — geração de vídeo (texto/imagem → vídeo, Wan 2.2) | 9 | ✅ funcional — requer GPU NVIDIA 16 GB+ e ~34 GB em disco |
 | Biblioteca · Fila de processamento · exportação PNG/JPEG/TIFF | 3 | ✅ funcional |
 | AI Engine Manager (hardware, runtime PyTorch, modelos) | 4 | ✅ funcional |
 

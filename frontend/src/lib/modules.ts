@@ -137,14 +137,13 @@ export const MODULES: ModuleDef[] = [
     icon: Clapperboard,
     group: 'create',
     phase: 9,
-    status: 'in-progress',
+    status: 'available',
     usesImageViewer: false,
-    done: ['Interpolação de quadros e conversão de FPS (RIFE)', 'Aprimoramento de resolução (Real-ESRGAN)', 'Exportação MP4 (H.264, NVENC)'],
     features: [
       'Interpolação de quadros e conversão de FPS (RIFE)',
       'Aprimoramento de resolução (Real-ESRGAN)',
       'Exportação MP4 (H.264, NVENC)',
-      'Imagem → vídeo e texto → vídeo',
+      'Texto → vídeo e imagem → vídeo (Wan 2.2, 720p)',
     ],
   },
   {

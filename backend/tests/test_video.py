@@ -72,3 +72,19 @@ def test_video_tasks_validate_input_kind_and_model(client, monkeypatch):
     r = client.post("/jobs", json={"type": "video_interpolate", "input_asset_id": vid["id"],
                                    "params": {"multiplier": 2, "model_path": "C:/evil.zip"}})
     assert r.status_code == 400 and "modelo" in r.json()["detail"]  # RIFE não instalado; caminho ignorado
+
+
+def test_video_generate_validation(client, monkeypatch):
+    from free_magic_backend.jobs.video_tasks import VideoGenerateParams
+
+    p = VideoGenerateParams(prompt="a cat")
+    assert p.frames == 81 and 0 <= p.seed < 2**32 and (p.frames - 1) % 4 == 0
+    with pytest.raises(ValueError):
+        VideoGenerateParams(prompt="a cat", frames=60)
+    engines = client.app.state.engines
+    monkeypatch.setattr(engines, "runtime", lambda refresh=False: {"ready": True, "device": "cuda"})
+    vid = upload(client, video_bytes(), "v.mp4").json()["asset"]
+    r = client.post("/jobs", json={"type": "video_generate", "input_asset_id": vid["id"], "params": {"prompt": "x"}})
+    assert r.status_code == 400 and "imagem" in r.json()["detail"]
+    r = client.post("/jobs", json={"type": "video_generate", "input_asset_id": None, "params": {"prompt": "x"}})
+    assert r.status_code == 400 and "modelo" in r.json()["detail"]  # Wan não instalado

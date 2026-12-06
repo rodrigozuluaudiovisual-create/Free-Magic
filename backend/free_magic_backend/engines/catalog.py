@@ -110,6 +110,9 @@ ENGINES: dict[str, EngineSpec] = {
     "rife": EngineSpec(
         "rife", "RIFE (Practical-RIFE)", "Interpolação de quadros por fluxo óptico em tempo real.",
         "video", "https://github.com/hzwer/Practical-RIFE", "MIT"),
+    "wan": EngineSpec(
+        "wan", "Diffusers (Wan 2.2)", "Geração de vídeo a partir de texto ou de uma imagem.",
+        "video", "https://github.com/huggingface/diffusers", "Apache-2.0"),
 }
 
 _SDXL_REV = "462165984030d82259a11f4367a4eed129e94a7b"
@@ -204,6 +207,42 @@ _RAIL_NOTE = ("Uso comercial permitido, com restrições de uso (sem conteúdo i
 _ESRGAN_LICENSE = "https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE"
 _REL = "https://github.com/xinntao/Real-ESRGAN/releases/download"
 
+_WAN_REV = "b8fff7315c768468a5333511427288870b2e9635"
+_WAN = f"https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers/resolve/{_WAN_REV}"
+_WAN_FILES = (
+    ("model_index.json", "6a72faeb564b0e894aea8fc4ef27241106eb739e8584e869b61589a65473add7", 499),
+    ("scheduler/scheduler_config.json", "571a3eed68bcd943a61b9fea8efa9e141472216ada59f928c8b5128ce24b32e0", 820),
+    ("text_encoder/config.json", "a2bcb24699f6c009a2427432bdd483ef8b2b42a712abc9503759cdc77d171f07", 855),
+    ("text_encoder/model-00001-of-00003.safetensors",
+     "a8e861969c7433e707cc5a74065d795d36cca07ec96eb6763eb4083df7248f58", 4935812536),
+    ("text_encoder/model-00002-of-00003.safetensors",
+     "d57d948ece4837d850b7a859a4415121d57cacf8b9ee1d4db200c67f592902d7", 4983103192),
+    ("text_encoder/model-00003-of-00003.safetensors",
+     "0da9ee284e21d1406df708788db1d502d95d75f69faa25cd26151bf8829b7c5f", 1442935480),
+    ("text_encoder/model.safetensors.index.json",
+     "31c4c7bcce679eaa0dd4667462394ddb013dc2f748e0bffc893dc9146a320dab", 22476),
+    ("tokenizer/special_tokens_map.json", "456b58fd240a06c743a7c2cf8008bec501240d68ebd1fc4018ea569505fea270", 7079),
+    ("tokenizer/spiece.model", "e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458", 4548313),
+    ("tokenizer/tokenizer.json", "20a46ac256746594ed7e1e3ef733b83fbc5a6f0922aa7480eda961743de080ef", 16837459),
+    ("tokenizer/tokenizer_config.json", "1d8d2a216bf8e70ac15b7ddcea566c4dd0433c024b39a58ca5e4c66bd78defbd", 61758),
+    ("transformer/config.json", "dc00d9866e72cf77db6b531aaa33be4dc7148fef9338442bd0ae9181f7075e9b", 495),
+    ("transformer/diffusion_pytorch_model-00001-of-00005.safetensors",
+     "511bec832a201caa410d09c5ce7dbbf8ad2708c345d82038f684fc74cce982be", 4978254344),
+    ("transformer/diffusion_pytorch_model-00002-of-00005.safetensors",
+     "7c42724912b1911429125dc50c0e9a49ccbada5a601b657d4ed2e15e7597c193", 4846784976),
+    ("transformer/diffusion_pytorch_model-00003-of-00005.safetensors",
+     "e9c3d0c76de786566382f8258101fea973ae37681c6e9fe0e5fe1fb93b806424", 4972658392),
+    ("transformer/diffusion_pytorch_model-00004-of-00005.safetensors",
+     "a331121771790939678db6f585553fd5184609f7d02593c699a4d241b0d834c5", 4846785080),
+    ("transformer/diffusion_pytorch_model-00005-of-00005.safetensors",
+     "78b655685c47efdb2349f36826bb101264e9f212a16325d584aeb5f53c88e719", 354751840),
+    ("transformer/diffusion_pytorch_model.safetensors.index.json",
+     "d6c1f72d86fbddef8fb5ef1c03f5b56b2bfdb6ae58032db98c6019fd1dae9021", 73297),
+    ("vae/config.json", "d996c340fe9a7df5d7371f76a7d8d6956f6c98256080074d8434fa5eeac11360", 1701),
+    ("vae/diffusion_pytorch_model.safetensors", "62cd18f19438e35b32ac63020e2852f566e9b02f46b6cdbd87972a356e3c6f4b",
+     2818777808),
+)
+
 MODELS: dict[str, ModelSpec] = {
     m.id: m for m in (
         ModelSpec("realesrgan-x4plus", "realesrgan", "Real-ESRGAN x4plus",
@@ -288,5 +327,13 @@ MODELS: dict[str, ModelSpec] = {
                              "1fa9b9cda3d9b8c3e301359e2595960902f97bf926c08598b0e9957a3f3f760e", 22869906),),
                   "MIT", "MIT", "https://github.com/hzwer/Practical-RIFE/blob/main/LICENSE",
                   True, "2026-12-06", ("vídeo", "interpolação")),
+        ModelSpec("wan2.2-ti2v-5b", "wan", "Wan 2.2 TI2V 5B",
+                  "Gera vídeos de até 5 s em 720p/24 fps a partir de texto ou de uma imagem. Requer GPU NVIDIA "
+                  "com 16 GB+ de VRAM (usa a RAM do sistema para descarregar partes do modelo).",
+                  f"rev {_WAN_REV[:7]}", 1,
+                  tuple(ModelFile(f"{_WAN}/{p}", h, n, p) for p, h, n in _WAN_FILES),
+                  "Apache-2.0", "Apache-2.0",
+                  "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers/blob/main/README.md",
+                  True, "2026-12-06", ("vídeo", "geração"), kind="folder"),
     )
 }

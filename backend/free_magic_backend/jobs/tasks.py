@@ -93,7 +93,7 @@ from .inpaint import InpaintParams  # noqa: E402
 from .relight import RelightParams  # noqa: E402
 from .textedit import TextEditParams  # noqa: E402
 from .upscale import EnhanceParams, UpscaleParams  # noqa: E402
-from .video_tasks import VideoInterpolateParams, VideoUpscaleParams  # noqa: E402
+from .video_tasks import VideoGenerateParams, VideoInterpolateParams, VideoUpscaleParams  # noqa: E402
 
 TASKS: dict[str, TaskSpec] = {
     "generate": TaskSpec(
@@ -186,6 +186,20 @@ TASKS: dict[str, TaskSpec] = {
         suffix=lambda p: f"rife{p.multiplier}x",  # type: ignore[attr-defined]
         output_kind="video",
         input_kind="video",
+    ),
+    "video_generate": TaskSpec(
+        label="Geração de vídeo",
+        entrypoint="free_magic_backend.jobs.video_tasks:generate_video",
+        params_model=VideoGenerateParams,
+        output_ext=lambda _p: "mp4",
+        model=lambda p: p.model,  # type: ignore[attr-defined]
+        needs_model=True,
+        needs_input=False,
+        needs_cuda=True,
+        title=lambda p: "Vídeo · " + p.prompt[:60],  # type: ignore[attr-defined]
+        suffix=lambda p: f"wan-seed{p.seed}",  # type: ignore[attr-defined]
+        output_kind="video",
+        input_kind="image",
     ),
     "export": TaskSpec(
         label="Exportação",

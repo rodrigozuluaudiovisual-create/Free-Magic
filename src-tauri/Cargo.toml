@@ -1,6 +1,6 @@
 [package]
 name = "free-magic"
-version = "0.10.0"
+version = "0.11.0"
 description = "FREE MAGIC — Open Source AI Creative Studio"
 authors = ["FREE MAGIC contributors"]
 license = "MIT"

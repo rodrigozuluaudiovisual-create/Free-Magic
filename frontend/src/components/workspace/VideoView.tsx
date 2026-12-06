@@ -3,11 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Field, Segmented } from '@/components/workspace/UpscalePanel'
+import { VideoGeneratePanel } from '@/components/workspace/VideoGeneratePanel'
 import type { Asset, ModelInfo, RuntimeInfo, VideoInfo } from '@/lib/api'
 import { useBackend } from '@/lib/backend'
 import { SUPPORTED_VIDEO_ACCEPT } from '@/lib/media'
 
-type Tool = 'interpolate' | 'upscale'
+type Tool = 'interpolate' | 'upscale' | 'generate'
 
 interface VideoViewProps {
   input: Asset | null
@@ -244,7 +245,7 @@ export function VideoView({ input, output, onOpen, onGoToEngines }: VideoViewPro
           </dl>
         )}
 
-        <Segmented<Tool> options={[{ id: 'interpolate', label: 'Interpolar FPS' }, { id: 'upscale', label: 'Upscale' }]} value={tool} onChange={setTool} />
+        <Segmented<Tool> options={[{ id: 'interpolate', label: 'FPS' }, { id: 'upscale', label: 'Upscale' }, { id: 'generate', label: 'Gerar' }]} value={tool} onChange={setTool} />
 
         {!api ? (
           <p className="text-muted">O servidor local ainda não está pronto.</p>
@@ -252,6 +253,8 @@ export function VideoView({ input, output, onOpen, onGoToEngines }: VideoViewPro
           <Loader2 className="size-4 animate-spin text-subtle" />
         ) : !rt.ready ? (
           <Gate text="Instale o runtime PyTorch no AI Engine Manager." onGo={onGoToEngines} />
+        ) : tool === 'generate' ? (
+          <VideoGeneratePanel installed={installed('wan2.2-ti2v-5b')} gpu={gpu} onResult={(v) => onOpen(v, null)} onGoToEngines={onGoToEngines} />
         ) : tool === 'interpolate' && !rife ? (
           <Gate text="Baixe o RIFE v4.26 no AI Engine Manager (23 MB)." onGo={onGoToEngines} />
         ) : tool === 'upscale' && !upOptions.length ? (
@@ -316,10 +319,7 @@ export function VideoView({ input, output, onOpen, onGoToEngines }: VideoViewPro
         {job?.status === 'failed' && <p className="text-danger">Falhou: {job.error}</p>}
         {error && <p className="text-danger">{error}</p>}
         <p className="text-[11px] leading-relaxed text-subtle">
-          Em andamento (Fase 9): geração de vídeo a partir de texto ou imagem ainda não está disponível.
-        </p>
-        <p className="text-[11px] leading-relaxed text-subtle">
-          RIFE v4.26 (MIT) e Real-ESRGAN (BSD-3-Clause). Vídeo lido e gravado com PyAV/FFmpeg; saída MP4 H.264
+          RIFE v4.26 (MIT), Real-ESRGAN (BSD-3-Clause) e Wan 2.2 (Apache-2.0). Vídeo lido e gravado com PyAV/FFmpeg; saída MP4 H.264
           {gpu ? ' codificado na GPU (NVENC)' : ''}. O resultado fica na Biblioteca.
         </p>
       </aside>
