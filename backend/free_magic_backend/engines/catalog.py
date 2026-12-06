@@ -100,6 +100,9 @@ ENGINES: dict[str, EngineSpec] = {
     "diffusers": EngineSpec(
         "diffusers", "Diffusers (Stable Diffusion XL)", "Geração texto → imagem e imagem → imagem.",
         "generator", "https://github.com/huggingface/diffusers", "Apache-2.0"),
+    "qwen": EngineSpec(
+        "qwen", "Qwen-Image", "Geração texto → imagem e imagem → imagem fotorrealista, com texto legível na imagem.",
+        "generator", "https://github.com/QwenLM/Qwen-Image", "Apache-2.0"),
     "sd15": EngineSpec(
         "sd15", "Diffusers (Stable Diffusion 1.5)",
         "Edição por comandos de texto (InstructPix2Pix) e relighting (IC-Light).",
@@ -204,6 +207,47 @@ _ICLIGHT_REV = "9cad1878695f546a7fb9eaca14e2a89131ba5ffe"
 _RAIL_NOTE = ("Uso comercial permitido, com restrições de uso (sem conteúdo ilegal, enganoso ou que viole direitos "
               "de terceiros). Leia a licença antes de usar.")
 
+# Qwen-Image-2512 (Apache-2.0): componentes oficiais da Alibaba (sem o transformer em BF16, ~41 GB) +
+# transformer quantizado em GGUF Q5_K_M (Unsloth, Apache-2.0; cabe em 20 GB de VRAM com perda pequena) +
+# LoRA Lightning de 8 passos (lightx2v, Apache-2.0) para o modo rápido.
+_QWEN_REV = "25468b98e3276ca6700de15c6628e51b7de54a26"
+_QWEN = f"https://huggingface.co/Qwen/Qwen-Image-2512/resolve/{_QWEN_REV}"
+_QWEN_FILES = (
+    ("model_index.json", "caf5f49ee3d897fff6a8e8d6353b084c8d1da3e40ba2f32e9bc554eb0ee4b4e9", 443),
+    ("scheduler/scheduler_config.json", "7ee767e37bae4af31d4eb935e125bb20a2237eeecafd22af6610093865c6f587", 485),
+    ("text_encoder/config.json", "4a49f14a1594fd988ab301e491ac522cd9b0e8fd1c9232b806c54568f348c1fb", 3146),
+    ("text_encoder/generation_config.json", "50867494bddf9ddc8e289e6214be5a2263e68f16c127a3652c6eb9f17990e5d9", 244),
+    ("text_encoder/model-00001-of-00004.safetensors",
+     "d725335e4ea2399be706469e4b8807716a8fa64bd03468252e9f7acf2415fee4", 4968243304),
+    ("text_encoder/model-00002-of-00004.safetensors",
+     "b1830db6908dcc76df3a71492acbcf2b8cac130114cf1f3c2d9edae8de8c6de3", 4991495816),
+    ("text_encoder/model-00003-of-00004.safetensors",
+     "09c1807c6d00d7cab94f7db39d4c02ebb8537225ccde383861ac48db97945aa6", 4932751040),
+    ("text_encoder/model-00004-of-00004.safetensors",
+     "5dd068336d14d45ffb43cef374d286cc6ba9d8741b028f90a7d040d847961f4a", 1691924384),
+    ("text_encoder/model.safetensors.index.json",
+     "4be35310ddc165e46e88de4c3fec8c1210014b0b8717f4544d82cc740814ae0c", 57655),
+    ("tokenizer/added_tokens.json", "58b54bbe36fc752f79a24a271ef66a0a0830054b4dfad94bde757d851968060b", 605),
+    ("tokenizer/chat_template.jinja", "44d5f08f3f72b837eaad09f13a54c1f9f4eb58d75240334548b7fd52a5437fa5", 2427),
+    ("tokenizer/merges.txt", "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5", 1671853),
+    ("tokenizer/special_tokens_map.json", "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd", 613),
+    ("tokenizer/tokenizer_config.json", "0a04a9d7d4a62b28482bdfe726c122756de85714fb64166ace92ae75b8f57614", 4686),
+    ("tokenizer/vocab.json", "87a257b04b17642a0688c98cd1df89c398bda4fee532d6f88b38a659ecb4ac8d", 3383407),
+    ("transformer/config.json", "247c94f9b923a7d6b6035ca76d27b556bd0efd1a8c7672f31f037644fcce340e", 339),
+    ("vae/config.json", "c448160dba5ce79c965cb075ee02e18d1c42eb6424f787e5869790d577b56a65", 730),
+    ("vae/diffusion_pytorch_model.safetensors",
+     "0c8bc8b758c649abef9ea407b95408389a3b2f610d0d10fcb054fe171d0a8344", 253806966),
+)
+QWEN_GGUF = "qwen-image-2512-Q5_K_M.gguf"
+QWEN_LIGHTNING = "Qwen-Image-2512-Lightning-8steps-V1.0-bf16.safetensors"
+_QWEN_EXTRA = (
+    ModelFile("https://huggingface.co/unsloth/Qwen-Image-2512-GGUF/resolve/899597deea5b6e8593a021684b4571e06b59ebea/"
+              + QWEN_GGUF, "2accd8aee680ae760bad9db5bf45a54ab336910a4716c77de515c24525b2213f", 15395441184),
+    ModelFile("https://huggingface.co/lightx2v/Qwen-Image-2512-Lightning/resolve/"
+              "4609161e308ce82018a42c2a0c9b107e865bb751/" + QWEN_LIGHTNING,
+              "b48fb1a8edd939354579c1cf0b403c92f28879b32dddbaaa91b9d424bfc72081", 849608296),
+)
+
 _ESRGAN_LICENSE = "https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE"
 _REL = "https://github.com/xinntao/Real-ESRGAN/releases/download"
 
@@ -278,6 +322,14 @@ MODELS: dict[str, ModelSpec] = {
                   True, "2026-12-05", ("texto → imagem",), kind="folder", min_vram_gb=8,
                   license_note="Uso comercial permitido, com restrições de uso (sem conteúdo ilegal, enganoso "
                                "ou que viole direitos de terceiros). Leia a licença antes de usar."),
+        ModelSpec("qwen-image-2512", "qwen", "Qwen-Image 2512",
+                  "Gera imagens fotorrealistas de até 1664 px a partir de texto ou de uma imagem, com bom texto "
+                  "na imagem. Modo rápido de 8 passos incluído. Recomendado: GPU NVIDIA com 20 GB de VRAM "
+                  "(com menos, partes do modelo ficam na RAM e fica bem mais lento).",
+                  f"rev {_QWEN_REV[:7]} · GGUF Q5_K_M", 1,
+                  tuple(ModelFile(f"{_QWEN}/{p}", h, n, p) for p, h, n in _QWEN_FILES) + _QWEN_EXTRA,
+                  "Apache-2.0", "Apache-2.0", "https://huggingface.co/Qwen/Qwen-Image-2512",
+                  True, "2026-12-06", ("texto → imagem", "fotorrealista"), kind="folder", min_vram_gb=16),
         ModelSpec("sdxl-inpaint-0.1", "diffusers", "SDXL Inpainting 0.1",
                   "Apaga, substitui ou completa áreas da imagem e expande as bordas (outpainting). "
                   "Usa os componentes do SDXL base.",

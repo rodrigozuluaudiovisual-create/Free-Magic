@@ -102,3 +102,15 @@ Descartado: RMBG-2.0 (BRIA) — pesos CC BY-NC 4.0, proíbem uso comercial.
 | Componente | Licença | Uso |
 |---|---|---|
 | Wan 2.2 TI2V 5B (Wan-AI/Wan2.2-TI2V-5B-Diffusers, rev b8fff73) — transformer, UMT5-XXL, VAE | Apache-2.0 (código e pesos) | geração de vídeo a partir de texto ou imagem |
+
+## Adicionados na v0.13.0 (verificados em 2026-12-06)
+
+| Componente | Licença | Uso |
+|---|---|---|
+| Qwen-Image 2512 (Qwen/Qwen-Image-2512, rev 25468b9) — text encoder Qwen2.5-VL, VAE, tokenizer e configurações | Apache-2.0 (código e pesos) | geração texto → imagem e imagem → imagem |
+| Transformer Qwen-Image 2512 em GGUF Q5_K_M (unsloth/Qwen-Image-2512-GGUF, rev 899597d) | Apache-2.0 (derivado do modelo oficial) | substitui o transformer BF16 (~41 GB) para caber em GPUs de 20 GB |
+| Qwen-Image 2512 Lightning 8 passos (lightx2v/Qwen-Image-2512-Lightning, rev 4609161) | Apache-2.0 | LoRA do modo rápido |
+| `gguf` (PyPI) | MIT | leitura de pesos GGUF pelo Diffusers |
+| `peft` (PyPI) | Apache-2.0 | carregamento de LoRA pelo Diffusers |
+
+**Não adotado:** Qwen-Image 2.1 (set/2026), sob a *Qwen Research License* (somente uso não comercial).

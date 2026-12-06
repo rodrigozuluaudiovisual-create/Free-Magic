@@ -168,7 +168,7 @@ wheels = [
 
 [[package]]
 name = "free-magic-backend"
-version = "0.12.0"
+version = "0.13.0"
 source = { virtual = "." }
 dependencies = [
     { name = "av" },
@@ -186,7 +186,9 @@ cpu = [
     { name = "diffusers" },
     { name = "einops" },
     { name = "ftfy" },
+    { name = "gguf" },
     { name = "kornia" },
+    { name = "peft" },
     { name = "spandrel" },
     { name = "timm" },
     { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" } },
@@ -198,7 +200,9 @@ cu126 = [
     { name = "diffusers" },
     { name = "einops" },
     { name = "ftfy" },
+    { name = "gguf" },
     { name = "kornia" },
+    { name = "peft" },
     { name = "spandrel" },
     { name = "timm" },
     { name = "torch", version = "2.14.1+cu126", source = { registry = "https://download.pytorch.org/whl/cu126" } },
@@ -210,7 +214,9 @@ cu132 = [
     { name = "diffusers" },
     { name = "einops" },
     { name = "ftfy" },
+    { name = "gguf" },
     { name = "kornia" },
+    { name = "peft" },
     { name = "spandrel" },
     { name = "timm" },
     { name = "torch", version = "2.15.0+cu132", source = { registry = "https://download.pytorch.org/whl/cu132" } },
@@ -241,9 +247,15 @@ requires-dist = [
     { name = "ftfy", marker = "extra == 'cpu'", specifier = ">=6" },
     { name = "ftfy", marker = "extra == 'cu126'", specifier = ">=6" },
     { name = "ftfy", marker = "extra == 'cu132'", specifier = ">=6" },
+    { name = "gguf", marker = "extra == 'cpu'", specifier = ">=0.10" },
+    { name = "gguf", marker = "extra == 'cu126'", specifier = ">=0.10" },
+    { name = "gguf", marker = "extra == 'cu132'", specifier = ">=0.10" },
     { name = "kornia", marker = "extra == 'cpu'", specifier = ">=0.8" },
     { name = "kornia", marker = "extra == 'cu126'", specifier = ">=0.8" },
     { name = "kornia", marker = "extra == 'cu132'", specifier = ">=0.8" },
+    { name = "peft", marker = "extra == 'cpu'", specifier = ">=0.15" },
+    { name = "peft", marker = "extra == 'cu126'", specifier = ">=0.15" },
+    { name = "peft", marker = "extra == 'cu132'", specifier = ">=0.15" },
     { name = "pillow", specifier = ">=10.4" },
     { name = "psutil", specifier = ">=6" },
     { name = "python-multipart", specifier = ">=0.0.9" },
@@ -293,6 +305,21 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/a5/d3/8650919bc3c7c6e90ee3fa7fd618bf373cbbe55dff043bd67353dbb20cd8/ftfy-6.3.1.tar.gz", hash = "sha256:9b3c3d90f84fb267fe64d375a07b7f8912d817cf86009ae134aa03e1819506ec", size = 308927, upload-time = "2024-10-26T00:50:35.149Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ab/6e/81d47999aebc1b155f81eca4477a616a70f238a2549848c38983f3c22a82/ftfy-6.3.1-py3-none-any.whl", hash = "sha256:7c70eb532015cd2f9adb53f101fb6c7945988d023a085d127d1573dc49dd0083", size = 44821, upload-time = "2024-10-26T00:50:33.425Z" },
+]
+
+[[package]]
+name = "gguf"
+version = "0.19.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "pyyaml" },
+    { name = "requests" },
+    { name = "tqdm" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/48/ae/17f1308ae45cd7b08ebb521747d5b23f4efc4d172038a4e228dd5106c3ff/gguf-0.19.0.tar.gz", hash = "sha256:dbadcd6cc7ccd44256f2229fe7c2dff5e8aa5cf0612ab987fd2b1a57e428923f", size = 111220, upload-time = "2026-05-06T13:04:03.667Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b3/bb/d71d6da82763528c2c2ed6b59a9d6142c6595545a4c448e2085d155e88c2/gguf-0.19.0-py3-none-any.whl", hash = "sha256:70bcd10edfe697fb2dad6e40af2234b9d8ece9a41a99761405121ebda1c3c1cd", size = 118475, upload-time = "2026-05-06T13:04:02.588Z" },
 ]
 
 [[package]]
@@ -558,6 +585,29 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/c3/75/ffb1dc0ed12352139fb4ca0e3fde4325a23e3d0f3f40efe89717bc4f557b/packaging-26.4.tar.gz", hash = "sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a", size = 355877, upload-time = "2026-11-23T21:44:11.152Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl", hash = "sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2", size = 140049, upload-time = "2026-11-23T21:44:09.531Z" },
+]
+
+[[package]]
+name = "peft"
+version = "0.22.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "accelerate" },
+    { name = "huggingface-hub" },
+    { name = "numpy" },
+    { name = "packaging" },
+    { name = "psutil" },
+    { name = "pyyaml" },
+    { name = "safetensors" },
+    { name = "torch", version = "2.14.1+cu126", source = { registry = "https://download.pytorch.org/whl/cu126" }, marker = "extra == 'extra-18-free-magic-backend-cu126' or (extra == 'extra-18-free-magic-backend-cpu' and extra == 'extra-18-free-magic-backend-cu132')" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "extra == 'extra-18-free-magic-backend-cpu' or (extra == 'extra-18-free-magic-backend-cu126' and extra == 'extra-18-free-magic-backend-cu132')" },
+    { name = "torch", version = "2.15.0+cu132", source = { registry = "https://download.pytorch.org/whl/cu132" }, marker = "extra == 'extra-18-free-magic-backend-cu132' or (extra == 'extra-18-free-magic-backend-cpu' and extra == 'extra-18-free-magic-backend-cu126')" },
+    { name = "tqdm" },
+    { name = "transformers" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/14/47/277ac750804eb771f8b7d3126870c01bb1270121b63e5b0a12e6e19b8fe4/peft-0.22.0.tar.gz", hash = "sha256:e7fca396b98e6c1b0b02538e45efd84875c4d0d074c29c837e372cd7c845647a", size = 1108661, upload-time = "2026-11-19T14:55:41.595Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/60/f2/107e752b64f5636ff92aed4010bad2448d9dd15d9fcf6c1c01b1075dfd76/peft-0.22.0-py3-none-any.whl", hash = "sha256:397f09710e3e1b6ad730211468839aa271732b51a50e99d4f44f2a6e8d9a9f0b", size = 886740, upload-time = "2026-11-19T14:55:39.08Z" },
 ]
 
 [[package]]

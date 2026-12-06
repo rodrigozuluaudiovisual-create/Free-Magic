@@ -271,3 +271,21 @@ def test_relight_requires_dependencies(client, monkeypatch):
                         ("text_edit", {"model": "instruct-pix2pix", "instruction": "make it winter"})):
         r = client.post("/jobs", json={"type": typ, "input_asset_id": asset["id"], "params": params})
         assert r.status_code == 400 and "modelo" in r.json()["detail"]
+
+
+def test_qwen_image_catalog_and_params(client, monkeypatch):
+    from free_magic_backend.engines.catalog import MODELS, QWEN_GGUF, QWEN_LIGHTNING
+    from free_magic_backend.jobs.generate import GenerateParams
+
+    m = MODELS["qwen-image-2512"]
+    names = {f.filename for f in m.files}
+    assert m.kind == "folder" and m.weights_license == "Apache-2.0" and m.commercial_use
+    assert {QWEN_GGUF, QWEN_LIGHTNING, "model_index.json", "transformer/config.json"} <= names
+    assert all(len(f.sha256) == 64 and f.size > 0 for f in m.files)
+    assert not any(n.startswith("transformer/diffusion_pytorch_model") for n in names)  # BF16 de 41 GB fora
+    assert GenerateParams(model="qwen-image-2512", prompt="x").fast is False
+    engines = client.app.state.engines
+    monkeypatch.setattr(engines, "runtime", lambda refresh=False: {"ready": True, "device": "cuda"})
+    r = client.post("/jobs", json={"type": "generate", "input_asset_id": None,
+                                   "params": {"model": "qwen-image-2512", "prompt": "x", "fast": True}})
+    assert r.status_code == 400 and "modelo" in r.json()["detail"]  # não instalado

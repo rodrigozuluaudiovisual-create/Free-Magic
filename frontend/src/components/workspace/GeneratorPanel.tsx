@@ -14,22 +14,33 @@ interface GeneratorPanelProps {
   onGoToEngines: () => void
 }
 
-// Resoluções nativas do SDXL (~1 megapixel, múltiplos de 64)
-const RATIOS = [
-  { id: '1:1', w: 1024, h: 1024 },
-  { id: '4:3', w: 1152, h: 896 },
-  { id: '3:4', w: 896, h: 1152 },
-  { id: '3:2', w: 1216, h: 832 },
-  { id: '2:3', w: 832, h: 1216 },
-  { id: '16:9', w: 1344, h: 768 },
-  { id: '9:16', w: 768, h: 1344 },
-] as const
+type RatioId = '1:1' | '4:3' | '3:4' | '3:2' | '2:3' | '16:9' | '9:16'
+type Ratio = { id: RatioId; w: number; h: number }
 
-/** Dimensões ~1 MP com a proporção da imagem de entrada, em múltiplos de 8. */
-function fitToMegapixel(w: number, h: number) {
-  const k = Math.sqrt((1024 * 1024) / (w * h))
-  const r = (x: number) => Math.min(2048, Math.max(512, Math.round((x * k) / 8) * 8))
+// Resoluções nativas de cada modelo (SDXL ~1 MP; Qwen-Image ~1,7 MP, as recomendadas pela Alibaba)
+const RATIOS: Record<'sdxl' | 'qwen', Ratio[]> = {
+  sdxl: [
+    { id: '1:1', w: 1024, h: 1024 }, { id: '4:3', w: 1152, h: 896 }, { id: '3:4', w: 896, h: 1152 },
+    { id: '3:2', w: 1216, h: 832 }, { id: '2:3', w: 832, h: 1216 }, { id: '16:9', w: 1344, h: 768 },
+    { id: '9:16', w: 768, h: 1344 },
+  ],
+  qwen: [
+    { id: '1:1', w: 1328, h: 1328 }, { id: '4:3', w: 1472, h: 1104 }, { id: '3:4', w: 1104, h: 1472 },
+    { id: '3:2', w: 1584, h: 1056 }, { id: '2:3', w: 1056, h: 1584 }, { id: '16:9', w: 1664, h: 928 },
+    { id: '9:16', w: 928, h: 1664 },
+  ],
+}
+
+/** Dimensões com a área nativa do modelo e a proporção da imagem de entrada, em múltiplos de 16. */
+function fitToArea(w: number, h: number, side: number) {
+  const k = Math.sqrt((side * side) / (w * h))
+  const r = (x: number) => Math.min(2048, Math.max(512, Math.round((x * k) / 16) * 16))
   return { w: r(w), h: r(h) }
+}
+
+const PRESETS = {
+  sdxl: { steps: 30, guidance: 7, license: 'Stable Diffusion XL 1.0 — licença CreativeML Open RAIL++-M (uso comercial permitido, com restrições de uso).' },
+  qwen: { steps: 50, guidance: 4, license: 'Qwen-Image 2512 — licença Apache-2.0 (uso comercial permitido).' },
 }
 
 const textarea =
@@ -44,7 +55,8 @@ export function GeneratorPanel({ image, onOpenResult, onGoToEngines }: Generator
   const [mode, setMode] = useState<'txt2img' | 'img2img'>('txt2img')
   const [prompt, setPrompt] = useState('')
   const [negative, setNegative] = useState('')
-  const [ratio, setRatio] = useState<(typeof RATIOS)[number]['id']>('1:1')
+  const [ratio, setRatio] = useState<RatioId>('1:1')
+  const [fast, setFast] = useState(false)
   const [steps, setSteps] = useState(30)
   const [guidance, setGuidance] = useState(7)
   const [strength, setStrength] = useState(60)
@@ -59,7 +71,10 @@ export function GeneratorPanel({ image, onOpenResult, onGoToEngines }: Generator
     if (!api) return
     Promise.all([api.models(), api.runtime()])
       .then(([m, r]) => {
-        const installed = m.models.filter((x) => x.installed && x.engine === 'diffusers')
+        // Geradores texto → imagem; o Qwen-Image (melhor qualidade) vem primeiro quando instalado
+        const installed = m.models
+          .filter((x) => x.installed && (x.engine === 'qwen' || (x.engine === 'diffusers' && x.id.startsWith('sdxl-base'))))
+          .sort((a, b) => Number(b.engine === 'qwen') - Number(a.engine === 'qwen'))
         setModels(installed)
         setRt(r)
         setModel((cur) => (installed.some((x) => x.id === cur) ? cur : (installed[0]?.id ?? '')))
@@ -70,7 +85,16 @@ export function GeneratorPanel({ image, onOpenResult, onGoToEngines }: Generator
   const job = useMemo(() => jobs.find((j) => j.id === jobId) ?? null, [jobs, jobId])
   const running = job && (job.status === 'queued' || job.status === 'running')
   const assetId = image?.library?.state === 'saved' ? image.library.assetId : null
-  const dims = mode === 'img2img' && image ? fitToMegapixel(image.width, image.height) : RATIOS.find((r) => r.id === ratio)!
+  const family = model.startsWith('qwen') ? 'qwen' : 'sdxl'
+  const ratios = RATIOS[family]
+  const dims = mode === 'img2img' && image ? fitToArea(image.width, image.height, ratios[0].w) : ratios.find((r) => r.id === ratio)!
+  const quick = family === 'qwen' && fast
+
+  // Ao trocar de modelo, usa os passos e a CFG recomendados para ele
+  useEffect(() => {
+    setSteps(PRESETS[family].steps)
+    setGuidance(PRESETS[family].guidance)
+  }, [family])
 
   // Ao concluir, abre o resultado automaticamente (uma vez por tarefa)
   useEffect(() => {
@@ -97,6 +121,7 @@ export function GeneratorPanel({ image, onOpenResult, onGoToEngines }: Generator
         guidance,
         seed: randomSeed ? -1 : seed,
         format,
+        fast: quick,
       }
       if (mode === 'img2img') params.strength = strength / 100
       const j = await api.createJob('generate', mode === 'img2img' ? assetId : null, params)
@@ -120,7 +145,7 @@ export function GeneratorPanel({ image, onOpenResult, onGoToEngines }: Generator
   if (!models || !rt) return <Loader2 className="size-4 animate-spin text-subtle" />
   if (!rt.ready) return gate('Instale o runtime PyTorch (CUDA) no AI Engine Manager.')
   if (rt.device !== 'cuda') return gate('O Generator requer uma GPU NVIDIA com o runtime CUDA. No processador a geração seria impraticável.')
-  if (!models.length) return gate('Baixe o modelo Stable Diffusion XL no AI Engine Manager (≈ 6,9 GB).')
+  if (!models.length) return gate('Baixe um modelo de geração no AI Engine Manager: Qwen-Image 2512 (melhor qualidade, ≈ 33 GB) ou Stable Diffusion XL (≈ 6,9 GB).')
 
   const canImg2img = !!assetId
 
@@ -130,6 +155,12 @@ export function GeneratorPanel({ image, onOpenResult, onGoToEngines }: Generator
         <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">Gerar</h3>
         <Badge tone="ok">GPU CUDA</Badge>
       </div>
+
+      {models.length > 1 && (
+        <Field label="Modelo">
+          <Segmented<string> options={models.map((m) => ({ id: m.id, label: m.engine === 'qwen' ? 'Qwen-Image' : 'SDXL' }))} value={model} onChange={setModel} />
+        </Field>
+      )}
 
       <Segmented<'txt2img' | 'img2img'>
         options={[
@@ -151,7 +182,7 @@ export function GeneratorPanel({ image, onOpenResult, onGoToEngines }: Generator
       {mode === 'txt2img' ? (
         <Field label={`Proporção · ${dims.w} × ${dims.h}`}>
           <div className="grid grid-cols-4 gap-1">
-            {RATIOS.map((r) => (
+            {ratios.map((r) => (
               <button
                 key={r.id}
                 type="button"
@@ -169,12 +200,29 @@ export function GeneratorPanel({ image, onOpenResult, onGoToEngines }: Generator
         </Field>
       )}
 
-      <Field label={`Passos: ${steps}`}>
-        <input type="range" min={10} max={60} step={1} value={steps} onChange={(e) => setSteps(Number(e.target.value))} className="w-full accent-[var(--color-accent)]" />
-      </Field>
-      <Field label={`Fidelidade ao prompt (CFG): ${guidance}`}>
-        <input type="range" min={1} max={15} step={0.5} value={guidance} onChange={(e) => setGuidance(Number(e.target.value))} className="w-full accent-[var(--color-accent)]" />
-      </Field>
+      {family === 'qwen' && (
+        <Field label="Velocidade">
+          <Segmented<'quality' | 'fast'>
+            options={[
+              { id: 'quality', label: 'Qualidade máxima' },
+              { id: 'fast', label: 'Rápido (8 passos)' },
+            ]}
+            value={fast ? 'fast' : 'quality'}
+            onChange={(v) => setFast(v === 'fast')}
+          />
+          <p className="mt-1 text-subtle">{fast ? 'Cerca de 40 s por imagem numa GPU de 20 GB.' : 'Vários minutos por imagem; mais detalhe e fidelidade ao prompt.'}</p>
+        </Field>
+      )}
+      {!quick && (
+        <>
+          <Field label={`Passos: ${steps}`}>
+            <input type="range" min={10} max={60} step={1} value={steps} onChange={(e) => setSteps(Number(e.target.value))} className="w-full accent-[var(--color-accent)]" />
+          </Field>
+          <Field label={`Fidelidade ao prompt (CFG): ${guidance}`}>
+            <input type="range" min={1} max={15} step={0.5} value={guidance} onChange={(e) => setGuidance(Number(e.target.value))} className="w-full accent-[var(--color-accent)]" />
+          </Field>
+        </>
+      )}
       <Field label="Seed">
         <div className="flex items-center gap-2">
           <input
@@ -225,7 +273,7 @@ export function GeneratorPanel({ image, onOpenResult, onGoToEngines }: Generator
       {job?.status === 'failed' && <p className="text-danger">Falhou: {job.error}</p>}
       {error && <p className="text-danger">{error}</p>}
       <p className="text-[11px] leading-relaxed text-subtle">
-        Modelo: Stable Diffusion XL 1.0 — licença CreativeML Open RAIL++-M (uso comercial permitido, com restrições de uso).
+        Modelo: {PRESETS[family].license}
       </p>
     </section>
   )

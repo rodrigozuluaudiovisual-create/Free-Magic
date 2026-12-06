@@ -4,6 +4,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-06 — Qwen-Image no AI Image Generator
+
+### Adicionado
+- **Qwen-Image 2512** (Apache-2.0) no AI Image Generator: imagens fotorrealistas de até 1664 px, texto legível
+  na imagem, texto → imagem e imagem → imagem. Escolha de modelo (Qwen-Image / SDXL) quando os dois estão instalados.
+- **Modo rápido** (LoRA Lightning, 8 passos): ~40 s por imagem numa GPU de 20 GB, contra ~6 min na qualidade máxima.
+- Transformer em GGUF Q5_K_M para caber em 20 GB de VRAM; o prompt é codificado antes, com o text encoder
+  liberado da GPU em seguida. Com menos VRAM, partes do modelo ficam na RAM.
+- Proporções nativas do Qwen-Image (1328×1328, 1664×928, …) e passos/CFG recomendados por modelo.
+- Dependências do runtime de IA: `gguf` (MIT) e `peft` (Apache-2.0).
+
 ## [0.12.0] — 2026-12-06 — Fases 10 e 11: testes, instalador assinável e documentação final
 
 ### Adicionado
