@@ -2,8 +2,8 @@
 
 import io
 
-import numpy as np
 import pytest
+from PIL import Image
 
 from free_magic_backend.video import sniff_video
 from tests.conftest import image_bytes, upload
@@ -17,8 +17,8 @@ def video_bytes(frames=12, size=(64, 48), fps=12) -> bytes:
         v = o.add_stream("libx264", rate=fps)
         v.width, v.height, v.pix_fmt = *size, "yuv420p"
         for i in range(frames):
-            img = np.full((size[1], size[0], 3), i * 20 % 255, np.uint8)
-            for p in v.encode(av.VideoFrame.from_ndarray(img, format="rgb24")):
+            img = Image.new("RGB", size, (i * 20 % 255,) * 3)  # sem numpy: só dependências base
+            for p in v.encode(av.VideoFrame.from_image(img)):
                 o.mux(p)
         for p in v.encode():
             o.mux(p)

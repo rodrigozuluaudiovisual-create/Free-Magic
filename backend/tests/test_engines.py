@@ -252,11 +252,12 @@ def test_textedit_and_relight_params():
         TextEditParams(model="instruct-pix2pix", instruction="")
     w, h = work_size(1920, 1080)
     assert w % 64 == 0 and h % 64 == 0 and w > h
+    with pytest.raises(ValueError):
+        RelightParams(model="iclight-fc", prompt="sunset", direction="diagonal")
+    pytest.importorskip("numpy")  # vem com o runtime de IA; o CI usa só as dependências base
     g = light_gradient("left", 64, 32)
     assert g.shape == (32, 64, 3) and g[0, 0, 0] == 255 and g[0, -1, 0] == 0
     assert light_gradient("bottom", 8, 16)[-1, 0, 0] == 255
-    with pytest.raises(ValueError):
-        RelightParams(model="iclight-fc", prompt="sunset", direction="diagonal")
 
 
 def test_relight_requires_dependencies(client, monkeypatch):
