@@ -2,7 +2,13 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Unreleased]
+## [Unreleased] — Fase 10: testes
+
+### Adicionado
+- **CI no GitHub Actions** (`windows-latest`): frontend (oxlint, vitest, tipos + build), backend (ruff, pytest),
+  desktop (`cargo test` e instalador NSIS de teste sem assinatura, publicado como artefato).
+- `scripts/run-checks.ps1`: roda localmente as mesmas verificações do CI, com resumo final.
+- `docs/MANUAL_TESTS.md`: roteiro de testes manuais (instalador, GPU e modelos — o que o CI não cobre).
 
 ## [0.11.0] — 2026-12-06 — Fase 9 (parte 2): geração de vídeo
 

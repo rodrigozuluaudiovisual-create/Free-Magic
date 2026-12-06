@@ -45,6 +45,14 @@ Logs do backend: `%LOCALAPPDATA%\FreeMagic\logs\backend.log` (Windows) ou
 `~/Library/Application Support/FreeMagic/logs/backend.log` (macOS). O caminho aparece ao passar o mouse sobre o
 estado do backend na barra de status.
 
+## Testes
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/run-checks.ps1   # mesmas verificações do CI
+```
+
+Antes de cada versão, siga também o [roteiro manual](MANUAL_TESTS.md) (instalador, GPU e modelos).
+
 ## Backend
 
 Ver [backend/README.md](../backend/README.md): `uv run pytest`, `uv run ruff check .`, execução manual e API.
