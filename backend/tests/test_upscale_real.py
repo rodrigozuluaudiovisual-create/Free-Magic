@@ -39,3 +39,21 @@ def test_download_and_upscale(client):
         assert (out["width"], out["height"]) == (300 * scale, 200 * scale)
         with Image.open(client.app.state.library.get(out["id"])["path"]) as im:
             assert im.mode == "RGBA"
+
+
+def test_enhance_real(client):
+    if not client.app.state.engines.model_path("realesr-general-x4v3"):
+        op = client.post("/models/realesr-general-x4v3/download", json={"confirm": True}).json()
+        end = time.time() + 120
+        while time.time() < end and op["status"] not in ("completed", "failed"):
+            time.sleep(0.2)
+            op = next(o for o in client.get("/operations").json() if o["id"] == op["id"])
+    asset = upload(client, image_bytes(size=(320, 240))).json()["asset"]
+    for scale, strength in ((1, 0.5), (2, 1.0)):
+        job = client.post("/jobs", json={"type": "enhance", "input_asset_id": asset["id"],
+                                         "params": {"model": "realesr-general-x4v3", "scale": scale,
+                                                    "strength": strength}}).json()
+        job = wait_job(client, job["id"], timeout=300)
+        assert job["status"] == "completed", job
+        out = client.get(f"/library/assets/{job['output_asset_id']}").json()
+        assert (out["width"], out["height"]) == (320 * scale, 240 * scale)

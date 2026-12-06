@@ -38,6 +38,12 @@ class TaskSpec:
     needs_model: bool = False
     #: sufixo do nome do arquivo de saída
     suffix: Callable[[BaseModel], str] = lambda _p: "export"
+    #: False = a tarefa não parte de uma imagem (ex.: texto → imagem)
+    needs_input: bool = True
+    #: nome exibido na fila quando não há arquivo de entrada
+    title: Callable[[BaseModel], str] = lambda _p: "tarefa"
+    #: só roda em GPU NVIDIA (CPU seria impraticável)
+    needs_cuda: bool = False
 
 
 # --- Exportação / conversão de formato ---------------------------------------
@@ -77,9 +83,31 @@ def export_image(input_path: str, params: dict[str, Any], ctx: TaskContext) -> d
     return {"format": p.format.upper()}
 
 
-from .upscale import UpscaleParams  # noqa: E402
+from .generate import GenerateParams  # noqa: E402
+from .upscale import EnhanceParams, UpscaleParams  # noqa: E402
 
 TASKS: dict[str, TaskSpec] = {
+    "generate": TaskSpec(
+        label="Geração",
+        entrypoint="free_magic_backend.jobs.generate:generate_image",
+        params_model=GenerateParams,
+        output_ext=lambda p: {"png": "png", "jpeg": "jpg"}[p.format],  # type: ignore[attr-defined]
+        model=lambda p: p.model,  # type: ignore[attr-defined]
+        needs_model=True,
+        needs_input=False,
+        needs_cuda=True,
+        title=lambda p: "Geração · " + p.prompt[:60],  # type: ignore[attr-defined]
+        suffix=lambda p: f"seed{p.seed}",  # type: ignore[attr-defined]
+    ),
+    "enhance": TaskSpec(
+        label="Enhance",
+        entrypoint="free_magic_backend.jobs.upscale:enhance_image",
+        params_model=EnhanceParams,
+        output_ext=lambda p: {"png": "png", "jpeg": "jpg", "tiff": "tif"}[p.format],  # type: ignore[attr-defined]
+        model=lambda p: p.model,  # type: ignore[attr-defined]
+        needs_model=True,
+        suffix=lambda p: f"enhance{round(p.strength * 100)}",  # type: ignore[attr-defined]
+    ),
     "upscale": TaskSpec(
         label="Upscale",
         entrypoint="free_magic_backend.jobs.upscale:upscale_image",

@@ -58,3 +58,11 @@ Legenda: ✅ permissiva · ⚠️ uso com restrições (aviso obrigatório) · �
 | torchvision | BSD-3-Clause ✅ | dependência do spandrel |
 | psutil | BSD-3-Clause ✅ | RAM/CPU/rede |
 | Real-ESRGAN x4plus, x2plus, general-x4v3, x4plus anime 6B | BSD-3-Clause ✅ (código e pesos, release oficial) | Upscaler padrão |
+
+## Adicionados na v0.6.0 (verificados em 2026-12-05)
+
+| Componente | Licença | Uso |
+|---|---|---|
+| diffusers | Apache-2.0 ✅ | pipeline SDXL |
+| transformers · accelerate | Apache-2.0 ✅ | codificadores de texto · offload de VRAM |
+| Stable Diffusion XL 1.0 base (rev 4621659) | CreativeML Open RAIL++-M ⚠️ | Generator; uso comercial permitido com restrições de uso — aviso exibido antes do download |

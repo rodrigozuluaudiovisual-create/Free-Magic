@@ -4,6 +4,31 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-05 — Fase 7: AI Image Generator
+
+### Adicionado
+- **AI Image Generator** com Stable Diffusion XL 1.0 (Diffusers, FP16, GPU NVIDIA): texto → imagem e
+  imagem → imagem, prompt negativo, 7 proporções nativas (~1 MP), passos, CFG, seed (aleatória registrada
+  ou fixa), PNG com prompt/seed nos metadados ou JPEG. Resultado abre automaticamente e fica na Biblioteca;
+  o histórico fica na Fila (reprocessar repete a mesma seed).
+- Com menos de 12 GB de VRAM o modelo é carregado com offload para a RAM.
+- Modelos multiarquivo (formato Diffusers) no AI Engine Manager: 18 arquivos do SDXL, revisão fixada no
+  Hugging Face, cada um verificado por SHA-256; aviso da licença CreativeML Open RAIL++-M antes do download.
+- Fila aceita tarefas sem arquivo de entrada e tarefas que exigem CUDA (recusadas com explicação na CPU).
+- Runtime de IA passa a incluir diffusers, transformers e accelerate (atualização pede confirmação no app).
+
+## [0.5.0] — 2026-12-05 — Fase 6: Image Enhancer
+
+### Adicionado
+- **Image Enhancer**: recupera detalhes e remove ruído/artefatos JPEG com os modelos Real-ESRGAN instalados.
+  O modelo reconstrói a imagem, o resultado volta à resolução original (ou 2x) e é misturado com o original
+  conforme a **intensidade** (0–100%). Roda na GPU (CUDA/FP16) ou CPU, preserva alfa e perfil ICC.
+- Núcleo de inferência compartilhado entre Upscaler e Enhancer (`jobs/upscale.py`).
+- Erros de download de modelos continuam visíveis no AI Engine Manager após a operação terminar.
+
+### Testes
+- Teste de integração real do Enhancer (1x a 50% e 2x a 100%) na GPU.
+
 ## [0.4.0] — 2026-12-05 — Fases 4 e 5: AI Engine Manager e Image Upscaler (somente Windows)
 
 ### Mudança de escopo

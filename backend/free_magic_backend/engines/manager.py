@@ -36,7 +36,7 @@ from ..config import Config
 from ..db import Database, now_iso
 from ..security import is_within
 from . import hardware
-from .catalog import ALLOWED_HOSTS, ENGINES, MODELS, RUNTIME_VARIANTS, ModelSpec
+from .catalog import ALLOWED_HOST_SUFFIXES, ALLOWED_HOSTS, ENGINES, MODELS, RUNTIME_VARIANTS, ModelSpec
 
 log = logging.getLogger("free_magic.engines")
 CHUNK = 1024 * 1024
@@ -61,7 +61,8 @@ class _AllowlistRedirect(urllib.request.HTTPRedirectHandler):
 
 def check_url(url: str) -> None:
     u = urlparse(url)
-    if u.scheme != "https" or (u.hostname or "") not in ALLOWED_HOSTS:
+    host = (u.hostname or "").lower()
+    if u.scheme != "https" or not (host in ALLOWED_HOSTS or host.endswith(ALLOWED_HOST_SUFFIXES)):
         raise EngineError(f"origem de download não permitida: {u.scheme}://{u.hostname}")
 
 
@@ -191,7 +192,7 @@ class EngineManager:
             p = base / f.filename
             if not p.is_file() or p.stat().st_size != f.size:
                 return None
-        return base / spec.files[0].filename
+        return base if spec.kind == "folder" else base / spec.files[0].filename
 
     def models(self) -> list[dict[str, Any]]:
         active = {o["target"]: o for o in self.db.query(
@@ -208,7 +209,8 @@ class EngineManager:
                 "source": urlparse(m.files[0].url).hostname,
                 "installed": path is not None,
                 "broken": row is not None and path is None,
-                "path": str(path.parent) if path else None,
+                "path": str(path if m.kind == "folder" else path.parent) if path else None,
+                "kind": m.kind, "licenseNote": m.license_note, "minVramGb": m.min_vram_gb,
                 "operation": public_op(active[m.id]) if m.id in active else None,
             })
         return out
@@ -221,10 +223,11 @@ class EngineManager:
         base = Path(row["dir"])
         for f in spec.files:
             (base / f.filename).unlink(missing_ok=True)
-        try:
-            base.rmdir()
-        except OSError:
-            pass
+        for d in sorted({(base / f.filename).parent for f in spec.files}, key=lambda p: len(p.parts), reverse=True):
+            try:
+                d.rmdir()
+            except OSError:
+                log.debug("pasta não vazia: %s", d)
         self.db.execute("DELETE FROM installed_models WHERE model_id=?", (model_id,))
 
     def engines(self) -> list[dict[str, Any]]:
@@ -234,6 +237,8 @@ class EngineManager:
             installed = [m.id for m in MODELS.values() if m.engine == e.id and self.model_path(m.id)]
             if not rt["ready"]:
                 state, note = "needs_runtime", "Instale o runtime PyTorch."
+            elif e.id == "diffusers" and rt["device"] != "cuda":
+                state, note = "unsupported", "Requer GPU NVIDIA com o runtime CUDA (no processador seria impraticável)."
             elif not installed:
                 state, note = "needs_model", "Baixe pelo menos um modelo."
             else:
@@ -355,6 +360,7 @@ class EngineManager:
         done_before = 0
         for f in spec.files:
             final = target_dir / f.filename
+            final.parent.mkdir(parents=True, exist_ok=True)
             if final.is_file() and final.stat().st_size == f.size and _sha256(final) == f.sha256:
                 done_before += f.size
                 continue

@@ -7,6 +7,7 @@ import { ImageWorkspace, type Slot } from '@/components/workspace/ImageWorkspace
 import { LibraryView } from '@/components/workspace/LibraryView'
 import { ModulePlaceholder } from '@/components/workspace/ModulePlaceholder'
 import { EnginesView } from '@/components/workspace/EnginesView'
+import { GeneratorPanel } from '@/components/workspace/GeneratorPanel'
 import { QueueView } from '@/components/workspace/QueueView'
 import { UpscalePanel } from '@/components/workspace/UpscalePanel'
 import type { Asset } from '@/lib/api'
@@ -177,8 +178,20 @@ function Studio() {
         onDismissError={() => setError(null)}
         onError={setError}
         controls={
-          module.id === 'upscaler' ? (
-            <UpscalePanel image={primary} onOpenResult={(input, out) => void openAsset(input, out)} onGoToEngines={() => selectModule('engines')} />
+          module.id === 'upscaler' || module.id === 'enhancer' ? (
+            <UpscalePanel
+              key={module.id}
+              mode={module.id === 'enhancer' ? 'enhance' : 'upscale'}
+              image={primary}
+              onOpenResult={(input, out) => void openAsset(input, out)}
+              onGoToEngines={() => selectModule('engines')}
+            />
+          ) : module.id === 'generator' ? (
+            <GeneratorPanel
+              image={primary}
+              onOpenResult={(out, input) => void (input ? openAsset(input, out) : openAsset(out))}
+              onGoToEngines={() => selectModule('engines')}
+            />
           ) : undefined
         }
       />

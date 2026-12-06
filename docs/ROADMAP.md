@@ -11,8 +11,8 @@ Cada fase só começa depois que a anterior estiver **implementada, testada e do
 | 3 | Backend FastAPI + comunicação local | Sidecar iniciado/encerrado pelo Tauri; token de sessão; SQLite; fila com WebSocket; biblioteca; testes `pytest` | ✅ concluída (v0.3.0) — em modo desenvolvimento |
 | 4 | Detecção de hardware e gerenciamento de modelos | CUDA/MPS/CPU, RAM/VRAM/disco; registro de modelos; download autorizado com SHA-256; assistente do runtime Python via `uv` (backend também na versão instalada) | ✅ concluída (v0.4.0) |
 | 5 | Image Upscaler | Real-ESRGAN (2x/4x, 8x por encadeamento) + SwinIR; tiles; exportação PNG/JPG/TIFF; comparação | ✅ concluída (v0.4.0) — Real-ESRGAN; SwinIR pendente |
-| 6 | Image Enhancer | Restauração/nitidez com controle de intensidade; retratos com modelo de licença compatível | planejada |
-| 7 | Image Generator | txt2img/img2img via Diffusers; negativos, proporção, resolução, seed; histórico | planejada |
+| 6 | Image Enhancer | Restauração/nitidez com controle de intensidade; retratos com modelo de licença compatível | ✅ concluída (v0.5.0) — detalhe/ruído com intensidade; restauração de rostos pendente |
+| 7 | Image Generator | txt2img/img2img via Diffusers; negativos, proporção, resolução, seed; histórico | ✅ concluída (v0.6.0) — SDXL; ComfyUI não integrado |
 | 8 | Relighting + Image Editor | Relighting (IC-Light ou equivalente); remoção de fundo, inpainting/outpainting, edição por texto | planejada |
 | 9 | Video Studio | FFmpeg (decodificar/codificar MP4), RIFE (interpolação/FPS), upscale quadro a quadro, geração de vídeo onde houver hardware | planejada |
 | 10 | Testes | CI GitHub Actions (windows-latest) + roteiro manual | planejada |

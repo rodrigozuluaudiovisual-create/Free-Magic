@@ -43,7 +43,7 @@ class DownloadIn(BaseModel):
 
 class JobIn(BaseModel):
     type: str
-    input_asset_id: str
+    input_asset_id: str | None = None
     params: dict[str, Any] = {}
 
 
@@ -69,7 +69,8 @@ def create_app(config: Config) -> FastAPI:
     hub = Hub()
     engines = EngineManager(db, config, hub.broadcast, lambda: library.root)
     jobs = JobManager(db, library, hub.broadcast, model_path=engines.model_path,
-                      runtime_ready=lambda: engines.runtime()["ready"])
+                      runtime_ready=lambda: engines.runtime()["ready"],
+                      cuda_ready=lambda: engines.runtime()["device"] == "cuda")
     engines.jobs_busy = lambda: bool(db.query_one("SELECT 1 FROM jobs WHERE status IN ('queued','running')"))
 
     @asynccontextmanager

@@ -41,10 +41,18 @@ def test_catalog_integrity():
             mgr.check_url(f.url)  # todas as URLs oficiais estão na lista permitida
 
 
-@pytest.mark.parametrize("url", ["http://github.com/x.pth", "https://evil.example/x.pth", "file:///c:/x"])
+@pytest.mark.parametrize("url", [
+    "http://github.com/x.pth", "https://evil.example/x.pth", "file:///c:/x",
+    "https://evilcdn.hf.co/x", "https://cdn.hf.co.evil.example/x", "http://us.aws.cdn.hf.co/x",
+])
 def test_url_allowlist(url):
     with pytest.raises(mgr.EngineError):
         mgr.check_url(url)
+
+
+@pytest.mark.parametrize("url", ["https://us.aws.cdn.hf.co/xet/abc", "https://cas-bridge.xethub.hf.co/x"])
+def test_url_allowlist_hf_cdn(url):
+    mgr.check_url(url)  # redirecionamentos atuais do Hugging Face
 
 
 class FakeResp(io.BytesIO):
@@ -143,3 +151,30 @@ def test_engine_routes(client):
     assert {v["id"] for v in rt["variants"]} == {"cu132", "cu126", "cpu"}
     assert client.get("/engines").json()[0]["id"] == "realesrgan"
     assert client.post("/engines/runtime", json={"variant": "rocm"}).status_code == 422
+
+
+def test_generate_validation_and_requirements(client, monkeypatch):
+    from free_magic_backend.jobs.generate import GenerateParams
+
+    p = GenerateParams(model="sdxl-base-1.0", prompt="um gato")
+    assert 0 <= p.seed < 2**32  # seed sorteada e registrada
+    with pytest.raises(ValueError):
+        GenerateParams(model="sdxl-base-1.0", prompt="x", width=1001)  # não é múltiplo de 8
+    engines = client.app.state.engines
+    # sem GPU CUDA → recusado com explicação
+    monkeypatch.setattr(engines, "runtime", lambda refresh=False: {"ready": True, "device": "cpu"})
+    r = client.post("/jobs", json={"type": "generate", "params": {"model": "sdxl-base-1.0", "prompt": "um gato"}})
+    assert r.status_code == 400 and "GPU NVIDIA" in r.json()["detail"]
+    # com CUDA mas sem o modelo → recusado
+    monkeypatch.setattr(engines, "runtime", lambda refresh=False: {"ready": True, "device": "cuda"})
+    r = client.post("/jobs", json={"type": "generate", "params": {"model": "sdxl-base-1.0", "prompt": "um gato"}})
+    assert r.status_code == 400 and "modelo" in r.json()["detail"]
+    # prompt vazio é inválido
+    r = client.post("/jobs", json={"type": "generate", "params": {"model": "sdxl-base-1.0", "prompt": ""}})
+    assert r.status_code == 400
+
+
+def test_folder_model_paths(client, monkeypatch, tmp_path):
+    spec = catalog.MODELS["sdxl-base-1.0"]
+    assert spec.kind == "folder" and len({f.filename for f in spec.files}) == len(spec.files)
+    assert all(f.url.endswith(f.filename) for f in spec.files)

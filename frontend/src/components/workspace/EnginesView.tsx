@@ -131,7 +131,9 @@ function Engines() {
               <div className="flex-1">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-fg">{e.name}</span>
-                  <Badge tone={e.state === 'ready' ? 'ok' : 'warn'}>{e.state === 'ready' ? 'Pronto' : 'Requer instalação'}</Badge>
+                  <Badge tone={e.state === 'ready' ? 'ok' : 'warn'}>
+                    {e.state === 'ready' ? 'Pronto' : e.state === 'unsupported' ? 'Indisponível neste PC' : 'Requer instalação'}
+                  </Badge>
                   <span className="text-subtle">Código {e.codeLicense}</span>
                 </div>
                 <p className="mt-1 text-muted">{e.description}</p>
@@ -274,7 +276,7 @@ function ModelRow({ model: m, op, onAct }: { model: ModelInfo; op: Operation | n
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-fg">{m.name}</span>
             <span className="text-subtle">{m.version}</span>
-            <Badge tone="neutral">{m.scale}x</Badge>
+            {m.kind === 'file' && <Badge tone="neutral">{m.scale}x</Badge>}
             {m.installed && <Badge tone="ok">Instalado</Badge>}
             {m.broken && <Badge tone="warn">Arquivo ausente</Badge>}
           </div>
@@ -285,7 +287,9 @@ function ModelRow({ model: m, op, onAct }: { model: ModelInfo; op: Operation | n
               {m.weightsLicense}
             </span>{' '}
             · {m.commercialUse ? 'uso comercial permitido' : 'uso NÃO comercial'}
+            {m.minVramGb > 0 && ` · requer GPU NVIDIA com ${m.minVramGb} GB+ de VRAM`}
           </p>
+          {m.licenseNote && <p className="mt-0.5 text-warn">{m.licenseNote}</p>}
         </div>
         {!active &&
           (m.installed ? (
@@ -304,7 +308,7 @@ function ModelRow({ model: m, op, onAct }: { model: ModelInfo; op: Operation | n
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-accent/40 bg-accent-glow p-2.5">
           <span className="flex-1 text-fg">
             {confirm === 'download'
-              ? `Baixar ${formatBytes(m.size)} de ${m.source}? Licença dos pesos: ${m.weightsLicense}.`
+              ? `Baixar ${formatBytes(m.size)} de ${m.source}? Licença dos pesos: ${m.weightsLicense}.${m.licenseNote ? ` ${m.licenseNote}` : ''}`
               : `Apagar os arquivos de ${m.name} do disco?`}
           </span>
           <Button

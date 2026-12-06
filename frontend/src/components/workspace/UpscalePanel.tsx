@@ -1,4 +1,4 @@
-import { Eye, ImageUpscale, Loader2, Square } from 'lucide-react'
+import { Eye, ImageUpscale, Loader2, Sparkles, Square } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -11,9 +11,12 @@ interface UpscalePanelProps {
   image: LoadedImage | null
   onOpenResult: (input: Asset, output: Asset) => void
   onGoToEngines: () => void
+  /** upscale: amplia 2x/4x/8x · enhance: recupera detalhes em 1x/2x com intensidade ajustável */
+  mode?: 'upscale' | 'enhance'
 }
 
 const SCALES = [2, 4, 8] as const
+const ENHANCE_SCALES = [1, 2] as const
 const FORMATS = [
   { id: 'png', label: 'PNG' },
   { id: 'jpeg', label: 'JPEG' },
@@ -21,12 +24,16 @@ const FORMATS = [
 ] as const
 
 /** Controles do Image Upscaler: tudo aqui gera uma tarefa real na fila (Real-ESRGAN via PyTorch). */
-export function UpscalePanel({ image, onOpenResult, onGoToEngines }: UpscalePanelProps) {
+export function UpscalePanel({ image, onOpenResult, onGoToEngines, mode = 'upscale' }: UpscalePanelProps) {
+  const enhance = mode === 'enhance'
+  const title = enhance ? 'Enhance' : 'Upscale'
   const { api, jobs, enginesVersion } = useBackend()
   const [models, setModels] = useState<ModelInfo[] | null>(null)
   const [rt, setRt] = useState<RuntimeInfo | null>(null)
   const [model, setModel] = useState<string>('')
   const [scale, setScale] = useState<(typeof SCALES)[number]>(4)
+  const [enhanceScale, setEnhanceScale] = useState<1 | 2>(1)
+  const [strength, setStrength] = useState(70)
   const [format, setFormat] = useState<'png' | 'jpeg' | 'tiff'>('png')
   const [device, setDevice] = useState<'auto' | 'cpu'>('auto')
   const [jobId, setJobId] = useState<string | null>(null)
@@ -47,13 +54,16 @@ export function UpscalePanel({ image, onOpenResult, onGoToEngines }: UpscalePane
   const job = useMemo(() => jobs.find((j) => j.id === jobId) ?? null, [jobs, jobId])
   const running = job && (job.status === 'queued' || job.status === 'running')
   const assetId = image?.library?.state === 'saved' ? image.library.assetId : null
-  const outPx = image ? `${image.width * scale} × ${image.height * scale}` : null
+  const factor = enhance ? enhanceScale : scale
+  const outPx = image ? `${image.width * factor} × ${image.height * factor}` : null
 
   const start = async () => {
     if (!api || !assetId) return
     setError(null)
     try {
-      const j = await api.createJob('upscale', assetId, { model, scale, format, device })
+      const j = enhance
+        ? await api.createJob('enhance', assetId, { model, scale: enhanceScale, strength: strength / 100, format, device })
+        : await api.createJob('upscale', assetId, { model, scale, format, device })
       setJobId(j.id)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -80,9 +90,9 @@ export function UpscalePanel({ image, onOpenResult, onGoToEngines }: UpscalePane
   if (!rt.ready || models.length === 0) {
     return (
       <section className="space-y-2 text-xs">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">Upscale</h3>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">{title}</h3>
         <p className="text-muted">
-          {!rt.ready ? 'Instale o runtime PyTorch' : 'Baixe um modelo Real-ESRGAN'} no AI Engine Manager para usar o Upscaler.
+          {!rt.ready ? 'Instale o runtime PyTorch' : 'Baixe um modelo Real-ESRGAN'} no AI Engine Manager para usar este módulo.
         </p>
         <Button size="sm" variant="secondary" onClick={onGoToEngines}>
           Abrir AI Engine Manager
@@ -94,7 +104,7 @@ export function UpscalePanel({ image, onOpenResult, onGoToEngines }: UpscalePane
   return (
     <section className="space-y-4 text-xs">
       <div className="flex items-center justify-between">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">Upscale</h3>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">{title}</h3>
         <Badge tone={rt.device === 'cuda' ? 'ok' : 'warn'}>{rt.device === 'cuda' ? 'GPU CUDA' : 'CPU'}</Badge>
       </div>
 
@@ -112,10 +122,32 @@ export function UpscalePanel({ image, onOpenResult, onGoToEngines }: UpscalePane
         </select>
       </Field>
 
-      <Field label="Escala">
-        <Segmented<2 | 4 | 8> options={SCALES.map((s) => ({ id: s, label: `${s}x` }))} value={scale} onChange={setScale} />
-        {outPx && <p className="mt-1 text-subtle">Resultado: {outPx} px</p>}
-      </Field>
+      {enhance ? (
+        <>
+          <Field label={`Intensidade: ${strength}%`}>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={strength}
+              onChange={(e) => setStrength(Number(e.target.value))}
+              className="w-full accent-[var(--color-accent)]"
+              aria-label="Intensidade do aprimoramento"
+            />
+            <p className="mt-1 text-subtle">0% mantém o original · 100% usa só o resultado do modelo</p>
+          </Field>
+          <Field label="Resolução de saída">
+            <Segmented<1 | 2> options={ENHANCE_SCALES.map((s) => ({ id: s, label: s === 1 ? 'Original' : '2x' }))} value={enhanceScale} onChange={setEnhanceScale} />
+            {outPx && <p className="mt-1 text-subtle">Resultado: {outPx} px</p>}
+          </Field>
+        </>
+      ) : (
+        <Field label="Escala">
+          <Segmented<2 | 4 | 8> options={SCALES.map((s) => ({ id: s, label: `${s}x` }))} value={scale} onChange={setScale} />
+          {outPx && <p className="mt-1 text-subtle">Resultado: {outPx} px</p>}
+        </Field>
+      )}
 
       <Field label="Formato">
         <Segmented<"png" | "jpeg" | "tiff"> options={FORMATS.map((f) => ({ id: f.id, label: f.label }))} value={format} onChange={setFormat} />
@@ -150,7 +182,15 @@ export function UpscalePanel({ image, onOpenResult, onGoToEngines }: UpscalePane
         </div>
       ) : (
         <Button className="w-full" variant="primary" disabled={!assetId || !model} onClick={start}>
-          <ImageUpscale /> Ampliar {scale}x
+          {enhance ? (
+            <>
+              <Sparkles /> Aprimorar
+            </>
+          ) : (
+            <>
+              <ImageUpscale /> Ampliar {scale}x
+            </>
+          )}
         </Button>
       )}
       {!image && <p className="text-subtle">Abra uma imagem para ampliar.</p>}
@@ -167,7 +207,7 @@ export function UpscalePanel({ image, onOpenResult, onGoToEngines }: UpscalePane
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
       <div className="text-[11px] text-subtle">{label}</div>
@@ -176,7 +216,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
-function Segmented<const T extends string | number>({ options, value, onChange }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+export function Segmented<const T extends string | number>({ options, value, onChange }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
     <div className="flex rounded-md border border-line bg-elevated p-0.5">
       {options.map((o) => (

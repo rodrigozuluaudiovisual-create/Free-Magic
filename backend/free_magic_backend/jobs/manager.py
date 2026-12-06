@@ -62,10 +62,11 @@ def public_job(job: dict[str, Any]) -> dict[str, Any]:
 class JobManager:
     def __init__(self, db: Database, library: Library, broadcast: Broadcast,
                  model_path: Callable[[str], Path | None] | None = None,
-                 runtime_ready: Callable[[], bool] | None = None):
+                 runtime_ready: Callable[[], bool] | None = None, cuda_ready: Callable[[], bool] | None = None):
         self.db = db
         self.model_path = model_path or (lambda _m: None)
         self.runtime_ready = runtime_ready or (lambda: False)
+        self.cuda_ready = cuda_ready or (lambda: False)
         self.library = library
         self.broadcast = broadcast
         self._wake = asyncio.Event()
@@ -105,7 +106,7 @@ class JobManager:
     def list(self, limit: int = 200) -> list[dict[str, Any]]:
         return self.db.query("SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?", (limit,))
 
-    async def submit(self, job_type: str, input_asset_id: str, params: dict[str, Any],
+    async def submit(self, job_type: str, input_asset_id: str | None, params: dict[str, Any],
                      retry_of: str | None = None) -> dict[str, Any]:
         spec = TASKS.get(job_type)
         if not spec:
@@ -116,10 +117,12 @@ class JobManager:
             validated = spec.params_model(**params)
         except ValidationError as e:
             raise JobError(f"parâmetros inválidos: {e.errors(include_url=False)}") from e
-        asset = self.library.get(input_asset_id)
-        if not asset:
+        asset = self.library.get(input_asset_id) if input_asset_id else None
+        if (spec.needs_input or input_asset_id) and not asset:
             raise JobError("arquivo de entrada não encontrado na biblioteca")
         if spec.needs_model:
+            if spec.needs_cuda and not self.cuda_ready():
+                raise JobError("este módulo requer uma GPU NVIDIA com o runtime CUDA instalado")
             if not self.runtime_ready():
                 raise JobError("o runtime PyTorch não está instalado (AI Engine Manager)")
             if not self.model_path(spec.model(validated) or ""):
@@ -129,7 +132,7 @@ class JobManager:
         self.db.execute(
             "INSERT INTO jobs(id, type, input_asset_id, file_name, model, params, status, progress, retry_of,"
             " created_at) VALUES(?,?,?,?,?,?, 'queued', 0, ?, ?)",
-            (job_id, job_type, input_asset_id, asset["name"], spec.model(validated),
+            (job_id, job_type, input_asset_id, asset["name"] if asset else spec.title(validated), spec.model(validated),
              validated.model_dump_json(), retry_of, now_iso()),
         )
         job = self.get(job_id)
@@ -197,14 +200,15 @@ class JobManager:
         spec = TASKS[job["type"]]
         params = json.loads(job["params"])
         asset = self.library.get(job["input_asset_id"])
-        if not asset or not Path(asset["path"]).is_file():
+        if job["input_asset_id"] and (not asset or not Path(asset["path"]).is_file()):
             self._finish(job_id, "failed", error="arquivo de entrada não encontrado")
             await self._emit(self.get(job_id))
             return
 
         validated = spec.params_model(**params)
         ext = spec.output_ext(validated)
-        display_name = f"{safe_stem(asset['name'])}_{spec.suffix(validated)}.{ext}"
+        stem = safe_stem(asset["name"]) if asset else "geracao"
+        display_name = f"{stem}_{spec.suffix(validated)}.{ext}"
         if spec.needs_model:
             model_file = self.model_path(spec.model(validated) or "")
             if not model_file:
@@ -220,7 +224,7 @@ class JobManager:
 
         q = self._ctx.Queue()
         proc = self._ctx.Process(
-            target=worker.run, args=(spec.entrypoint, asset["path"], params, str(output), q),
+            target=worker.run, args=(spec.entrypoint, asset["path"] if asset else "", params, str(output), q),
             name=f"free-magic-job-{job_id[:8]}", daemon=True,
         )
         proc.start()
@@ -266,8 +270,8 @@ class JobManager:
             self._finish(job_id, "cancelled", message="Cancelada pelo usuário")
         elif outcome and outcome[0] == "done":
             try:
-                out_asset = self.library.register_output(output, parent_id=asset["id"], job_id=job_id,
-                                                         display_name=display_name)
+                out_asset = self.library.register_output(
+                    output, parent_id=asset["id"] if asset else None, job_id=job_id, display_name=display_name)
                 self._finish(job_id, "completed", message="Concluído", output_asset_id=out_asset["id"])
             except Exception as e:
                 self._finish(job_id, "failed", error=f"resultado inválido: {e}")

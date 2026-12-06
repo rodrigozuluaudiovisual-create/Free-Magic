@@ -127,6 +127,9 @@ export interface ModelInfo {
   broken: boolean
   path: string | null
   operation: Operation | null
+  kind: 'file' | 'folder'
+  licenseNote: string
+  minVramGb: number
 }
 
 export interface EngineInfo {
@@ -136,7 +139,7 @@ export interface EngineInfo {
   module: string
   codeLicense: string
   homepage: string
-  state: 'ready' | 'needs_runtime' | 'needs_model'
+  state: 'ready' | 'needs_runtime' | 'needs_model' | 'unsupported'
   note: string
   installedModels: string[]
 }
@@ -195,7 +198,7 @@ export class ApiClient {
   }
 
   listJobs = () => this.request<Job[]>('GET', '/jobs')
-  createJob = (type: string, inputAssetId: string, params: Record<string, unknown>) =>
+  createJob = (type: string, inputAssetId: string | null, params: Record<string, unknown>) =>
     this.request<Job>('POST', '/jobs', { type, input_asset_id: inputAssetId, params })
   cancelJob = (id: string) => this.request<Job>('POST', `/jobs/${encodeURIComponent(id)}/cancel`)
   retryJob = (id: string) => this.request<Job>('POST', `/jobs/${encodeURIComponent(id)}/retry`)

@@ -3,8 +3,8 @@
 **Open Source AI Creative Studio** — aplicativo desktop para aprimoramento, reconstrução, geração e edição
 de imagens e vídeos com IA, rodando **localmente** no seu computador. Sem assinaturas, sem créditos, sem nuvem obrigatória.
 
-> **Estado atual: v0.4.0 — somente Windows 10/11 x64.**
-> Funcionais: Image Upscaler (Real-ESRGAN, GPU NVIDIA ou CPU), AI Engine Manager, Biblioteca, Fila. Os demais módulos estão planejados e aparecem como tal no app.
+> **Estado atual: v0.6.0 — somente Windows 10/11 x64.**
+> Funcionais: Image Upscaler e Image Enhancer (Real-ESRGAN, GPU NVIDIA ou CPU), AI Image Generator (SDXL, GPU NVIDIA), AI Engine Manager, Biblioteca, Fila. Os demais módulos estão planejados e aparecem como tal no app.
 > veja o [roadmap](docs/ROADMAP.md).
 
 ## Plataformas
@@ -20,8 +20,8 @@ de imagens e vídeos com IA, rodando **localmente** no seu computador. Sem assin
 | Visualizador profissional (zoom, pan, antes/depois, tela cheia) | 1 | ✅ funcional |
 | App desktop (janela nativa, diálogo de arquivos, instalador NSIS) | 2 | ✅ funcional |
 | Image Upscaler 2x/4x/8x (Real-ESRGAN) | 5 | ✅ funcional — SwinIR pendente |
-| Image Enhancer | 6 | planejado |
-| AI Image Generator (Diffusers / ComfyUI) | 7 | planejado |
+| Image Enhancer (detalhes, ruído, intensidade) | 6 | ✅ funcional — rostos pendente |
+| AI Image Generator (Stable Diffusion XL, texto/imagem → imagem) | 7 | ✅ funcional — requer GPU NVIDIA 8 GB+ |
 | AI Relighting · AI Image Editor | 8 | planejado |
 | Video Studio (FFmpeg, RIFE) | 9 | planejado |
 | Biblioteca · Fila de processamento · exportação PNG/JPEG/TIFF | 3 | ✅ funcional |
