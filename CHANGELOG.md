@@ -2,7 +2,22 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Unreleased] — Fase 10: testes
+## [Unreleased]
+
+## [0.12.0] — 2026-12-06 — Fases 10 e 11: testes, instalador assinável e documentação final
+
+### Adicionado
+- **Instalador pronto para assinatura de código**: `scripts/build-installer.ps1` gera o instalador NSIS e o `.sha256`;
+  com certificado configurado (`.pfx` ou certificado/token do Windows), app, desinstalador e instalador são assinados
+  com SHA-256 e carimbo de tempo (`scripts/sign.ps1`). O certificado só chega por variáveis de ambiente ou segredos do CI.
+- CI: assinatura opcional a partir dos segredos `SIGN_PFX_BASE64`/`SIGN_PFX_PASSWORD`; `REQUIRE_SIGNATURE` impede
+  release sem assinatura; artefato com instalador + `.sha256`.
+- Integração com o SignPath Foundation (assinatura gratuita para código aberto) no CI, inativa até a aprovação;
+  `docs/CODE_SIGNING_POLICY.md`.
+- Documentação final: `docs/SIGNING.md`; `docs/INSTALL.md` revisado (requisitos, atualização, desinstalação,
+  solução de problemas).
+
+### Fase 10
 
 ### Adicionado
 - **CI no GitHub Actions** (`windows-latest`): frontend (oxlint, vitest, tipos + build), backend (ruff, pytest),

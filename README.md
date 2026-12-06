@@ -3,7 +3,7 @@
 **Open Source AI Creative Studio** — aplicativo desktop para aprimoramento, reconstrução, geração e edição
 de imagens e vídeos com IA, rodando **localmente** no seu computador. Sem assinaturas, sem créditos, sem nuvem obrigatória.
 
-> **Estado atual: v0.11.0 — somente Windows 10/11 x64.**
+> **Estado atual: v0.12.0 — somente Windows 10/11 x64.** Todas as fases do roadmap concluídas; o instalador ainda não tem certificado de assinatura ([detalhes](docs/SIGNING.md)).
 > Funcionais: Image Upscaler e Image Enhancer (Real-ESRGAN, GPU NVIDIA ou CPU), AI Image Generator (SDXL, GPU NVIDIA), AI Image Editor (remoção de fundo com BiRefNet; inpainting e outpainting com SDXL; edição por texto com InstructPix2Pix), AI Relighting (IC-Light), Video Studio (interpolação RIFE, upscale de vídeo e geração com Wan 2.2), AI Engine Manager, Biblioteca, Fila. Os demais módulos estão planejados e aparecem como tal no app.
 > veja o [roadmap](docs/ROADMAP.md).
 
@@ -30,6 +30,8 @@ de imagens e vídeos com IA, rodando **localmente** no seu computador. Sem assin
 | Video Studio — geração de vídeo (texto/imagem → vídeo, Wan 2.2) | 9 | ✅ funcional — requer GPU NVIDIA 16 GB+ e ~34 GB em disco |
 | Biblioteca · Fila de processamento · exportação PNG/JPEG/TIFF | 3 | ✅ funcional |
 | AI Engine Manager (hardware, runtime PyTorch, modelos) | 4 | ✅ funcional |
+| Testes: CI GitHub Actions + roteiro manual | 10 | ✅ |
+| Instalador NSIS assinável + documentação final | 11 | ✅ — falta o certificado |
 
 ## Tecnologia
 
@@ -46,7 +48,8 @@ npm --prefix frontend install
 (cd backend && uv sync)        # ambiente Python do backend (requer uv)
 npm run dev                    # abre o app desktop (requer Rust)
 powershell -File scripts/fetch-uv.ps1   # uma vez: uv verificado para o instalador
-npm run build                  # gera o instalador Windows (NSIS)
+powershell -File scripts/build-installer.ps1   # instalador NSIS + .sha256 (assinado se houver certificado)
+powershell -File scripts/run-checks.ps1       # mesmas verificações do CI
 npm --prefix frontend test     # testes unitários da interface
 ```
 
@@ -67,8 +70,8 @@ workflows/    Workflows (ComfyUI / pipelines)
 storage/      Dados de desenvolvimento (não versionados)
 docs/         Documentação técnica
 scripts/      Scripts de verificação e build
-installers/   Configuração dos instaladores MSI/NSIS/DMG (Fase 11)
-tests/        Testes de integração e multiplataforma
+installers/   Notas sobre o instalador NSIS
+tests/        Índice dos testes (unitários, CI, roteiro manual)
 ```
 
 ## Princípios
@@ -76,6 +79,10 @@ tests/        Testes de integração e multiplataforma
 - **Nada é simulado.** Nenhum botão sem função, nenhum resultado de IA falso.
 - **Local e privado.** O backend escuta apenas em `127.0.0.1`; seus arquivos não saem do computador.
 - **Licenças verificadas.** Código e pesos de cada modelo são avaliados separadamente — ver [docs/MODEL_LICENSES.md](docs/MODEL_LICENSES.md).
+
+## Assinatura de código
+
+Assinatura gratuita fornecida por [SignPath.io](https://about.signpath.io/), certificado da [SignPath Foundation](https://signpath.org/) (em processo de adesão) — ver a [política de assinatura](docs/CODE_SIGNING_POLICY.md).
 
 ## Licença
 

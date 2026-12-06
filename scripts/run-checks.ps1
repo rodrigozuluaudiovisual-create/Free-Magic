@@ -1,4 +1,4 @@
-# Roda localmente as mesmas verificações do CI (.github/workflows/ci.yml).
+﻿# Roda localmente as mesmas verificações do CI (.github/workflows/ci.yml).
 # Uso: powershell -ExecutionPolicy Bypass -File scripts/run-checks.ps1 [-SkipRust] [-Installer]
 #   -SkipRust   pula `cargo test` (a primeira compilação leva alguns minutos)
 #   -Installer  também gera o instalador NSIS de teste (sem assinatura)

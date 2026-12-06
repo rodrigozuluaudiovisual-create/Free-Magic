@@ -16,7 +16,7 @@ Cada fase só começa depois que a anterior estiver **implementada, testada e do
 | 8 | Relighting + Image Editor | Relighting (IC-Light ou equivalente); remoção de fundo, inpainting/outpainting, edição por texto | ✅ concluída — remoção de fundo (v0.7.0), inpainting/outpainting (v0.8.0), edição por texto e relighting (v0.9.0) |
 | 9 | Video Studio | FFmpeg (decodificar/codificar MP4), RIFE (interpolação/FPS), upscale quadro a quadro, geração de vídeo onde houver hardware | ✅ concluída — RIFE, upscale de vídeo e MP4 (v0.10.0); geração de vídeo com Wan 2.2 (v0.11.0) |
 | 10 | Testes | CI GitHub Actions (windows-latest) + roteiro manual | ✅ concluída — CI (frontend, backend, Rust, NSIS), `scripts/run-checks.ps1`, `docs/MANUAL_TESTS.md` |
-| 11 | Instaladores e documentação final | Instalador NSIS assinável | parcial — NSIS sem assinatura gerado desde a v0.4.0 |
+| 11 | Instaladores e documentação final | Instalador NSIS assinável | ✅ concluída (v0.12.0) — build assinável local e no CI; falta só o certificado ([SIGNING.md](SIGNING.md)) |
 
 ## Dependências entre fases
 

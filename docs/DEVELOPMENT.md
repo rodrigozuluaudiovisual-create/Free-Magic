@@ -32,8 +32,8 @@ npm install                    # na raiz: Tauri CLI
 npm --prefix frontend install
 (cd backend && uv sync)        # backend Python
 npm run dev                    # Vite + cargo run; abre a janela nativa e inicia o backend
-npm run build:nsis             # Windows: instalador em src-tauri/target/release/bundle/nsis/
-npm run build                  # todos os alvos da plataforma (macOS: .app + .dmg)
+npm run build:nsis             # instalador de teste em src-tauri/target/release/bundle/nsis/
+powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1   # instalador + .sha256, assinado se houver certificado (docs/SIGNING.md)
 ```
 
 A primeira compilação do Rust leva alguns minutos (~5 min em release). Detalhes em [src-tauri/README.md](../src-tauri/README.md).

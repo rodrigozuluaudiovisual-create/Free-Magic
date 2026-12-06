@@ -56,6 +56,8 @@ jobs:
     name: Desktop (Rust + instalador NSIS)
     runs-on: windows-latest
     needs: [frontend, backend]
+    env:
+      HAS_SIGN_CERT: ${{ secrets.SIGN_PFX_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -74,10 +76,56 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix frontend
       - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
-      - run: npm run build:nsis
-      # Instalador de teste SEM assinatura (a assinatura é a Fase 11).
+      # Assinatura opcional (docs/SIGNING.md). O certificado vem só dos segredos do repositório:
+      #   SIGN_PFX_BASE64 (arquivo .pfx em base64) e SIGN_PFX_PASSWORD.
+      # Sem esses segredos o instalador sai SEM assinatura. Com a variável REQUIRE_SIGNATURE = true,
+      # a falta de certificado faz o build falhar (use para releases).
+      - name: Preparar certificado
+        if: ${{ env.HAS_SIGN_CERT == 'true' }}
+        env:
+          SIGN_PFX_BASE64: ${{ secrets.SIGN_PFX_BASE64 }}
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'free-magic-sign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
+          "FREE_MAGIC_SIGN_PFX=$pfx" >> $env:GITHUB_ENV
+      - name: Gerar instalador
+        env:
+          FREE_MAGIC_SIGN_PFX_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
+        shell: pwsh
+        run: |
+          $require = if ('${{ vars.REQUIRE_SIGNATURE }}' -eq 'true') { @('-RequireSignature') } else { @() }
+          powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1 @require
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Apagar certificado
+        if: ${{ always() }}
+        shell: pwsh
+        run: Remove-Item (Join-Path $env:RUNNER_TEMP 'free-magic-sign.pfx') -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
+        id: installer
         with:
-          name: free-magic-nsis-unsigned
-          path: src-tauri/target/release/bundle/nsis/*.exe
+          name: free-magic-nsis
+          path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/bundle/nsis/*-setup.exe.sha256
           retention-days: 14
+      # Assinatura gratuita para código aberto (SignPath Foundation) — docs/SIGNING.md.
+      # Fica inativa até o projeto ser aprovado e as variáveis/segredo abaixo serem criados no repositório.
+      # O SignPath confere que o artefato foi gerado por este workflow antes de assinar.
+      - name: Assinar com SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && startsWith(github.ref, 'refs/tags/v') }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.installer.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+      - uses: actions/upload-artifact@v4
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && startsWith(github.ref, 'refs/tags/v') }}
+        with:
+          name: free-magic-nsis-signed
+          path: signed/
+          retention-days: 90
