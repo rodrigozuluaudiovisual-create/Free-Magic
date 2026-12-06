@@ -4,6 +4,24 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-06 — Fase 9 (parte 1): Video Studio
+
+### Adicionado
+- **Video Studio** com player lado a lado (original × resultado, reprodução sincronizada):
+  - **Interpolação de quadros** com RIFE v4.26 (MIT): 2x, 3x ou 4x o FPS; cortes de cena são detectados e
+    não são interpolados.
+  - **Upscale quadro a quadro** com os modelos Real-ESRGAN já instalados (2x/4x, até 4K).
+  - Saída MP4 H.264 (NVENC na GPU NVIDIA, libx264 no CPU), com o áudio original copiado.
+- Biblioteca aceita vídeos (MP4, MOV, MKV, WEBM, AVI; até 4 GB, 30 min e 7680 px), com miniatura e metadados.
+- Modelo RIFE v4.26 (23 MB) no AI Engine Manager, do repositório oficial do autor no Hugging Face.
+
+### Segurança
+- O contêiner do vídeo é identificado pelo conteúdo e o arquivo é aberto pelo FFmpeg na importação.
+- O player usa URLs de reprodução assinadas (HMAC), válidas por 6 h e para um único arquivo; o token da
+  sessão nunca vai na URL. A CSP passa a permitir mídia somente de `127.0.0.1`.
+- Os pesos do RIFE são lidos de dentro do .zip verificado com `torch.load(weights_only=True)`; nenhum código
+  do pacote é executado (a arquitetura está em `jobs/rife_arch.py`).
+
 ## [0.9.0] — 2026-12-05 — Fase 8 (parte 3): edição por texto e AI Relighting
 
 ### Adicionado

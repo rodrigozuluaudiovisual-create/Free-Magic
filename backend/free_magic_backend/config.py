@@ -41,6 +41,8 @@ class Config:
     default_library_dir: Path
     host: str = "127.0.0.1"
     max_upload_bytes: int = 512 * MIB
+    #: vídeos têm limite próprio (o contêiner é identificado no primeiro bloco recebido)
+    max_video_upload_bytes: int = 4096 * MIB
     # Limite contra "decompression bombs" (≈ 20 000 × 20 000 px)
     max_image_pixels: int = 400_000_000
     allowed_origins: tuple[str, ...] = DEFAULT_ORIGINS

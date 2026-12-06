@@ -7,7 +7,7 @@ import { BackendGate } from '@/components/workspace/BackendGate'
 import type { Asset, AssetRole, ExportFormat } from '@/lib/api'
 import { useBackend } from '@/lib/backend'
 import { IS_DESKTOP, pickDirectory, pickImageFiles } from '@/lib/desktop'
-import { SUPPORTED_IMAGE_ACCEPT } from '@/lib/media'
+import { SUPPORTED_IMAGE_ACCEPT, SUPPORTED_VIDEO_ACCEPT } from '@/lib/media'
 import { useAssetUrl } from '@/lib/useAssetUrl'
 import { cn, formatBytes } from '@/lib/utils'
 
@@ -113,7 +113,7 @@ function Library({ onOpenAsset }: LibraryViewProps) {
         type="file"
         multiple
         hidden
-        accept={SUPPORTED_IMAGE_ACCEPT}
+        accept={`${SUPPORTED_IMAGE_ACCEPT},${SUPPORTED_VIDEO_ACCEPT}`}
         onChange={(e) => {
           const files = Array.from(e.target.files ?? [])
           e.target.value = ''

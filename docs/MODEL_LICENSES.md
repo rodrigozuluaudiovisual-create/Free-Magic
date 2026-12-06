@@ -89,3 +89,10 @@ Descartado: RMBG-2.0 (BRIA) — pesos CC BY-NC 4.0, proíbem uso comercial.
 | InstructPix2Pix (timbrooks/instruct-pix2pix, rev 31519b5, variante fp16) | MIT | edição por comandos de texto |
 | Realistic Vision 5.1 (stablediffusionapi/realistic-vision-v51, rev 19e3643) | CreativeML Open RAIL-M ⚠️ | modelo base do relighting; uso comercial permitido com restrições de uso — aviso exibido antes do download |
 | IC-Light FC (lllyasviel/ic-light, rev 9cad187) | código Apache-2.0 · pesos CreativeML Open RAIL-M ⚠️ | relighting; pesos somados aos do Realistic Vision 5.1 em memória |
+
+## Adicionados na v0.10.0 (verificados em 2026-12-06)
+
+| Componente | Licença | Uso |
+|---|---|---|
+| PyAV 19 (`av`, PyPI) | BSD-3-Clause | leitura/gravação de vídeo. A roda do PyPI traz as bibliotecas do FFmpeg (LGPL-3.0) compiladas com x264/x265 (GPL); ela é baixada do PyPI pelo runtime do usuário e **não é redistribuída** pelo instalador do FREE MAGIC |
+| RIFE v4.26 — `RIFEv4.26_0921.zip` (hzwer/RIFE, rev 01fdc7e) | código e pesos MIT | interpolação de quadros; arquitetura IFNet adaptada em `backend/free_magic_backend/jobs/rife_arch.py` com atribuição |

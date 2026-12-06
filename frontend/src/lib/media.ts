@@ -15,6 +15,7 @@ export interface LoadedImage {
 }
 
 export const SUPPORTED_IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/tiff,image/bmp,image/gif'
+export const SUPPORTED_VIDEO_ACCEPT = 'video/mp4,video/quicktime,video/x-matroska,video/webm,video/x-msvideo,.mp4,.mov,.mkv,.webm,.avi'
 
 /** Identifica o formato da imagem pelos primeiros bytes. Retorna null se não reconhecido. */
 export function sniffImageFormat(bytes: Uint8Array): string | null {

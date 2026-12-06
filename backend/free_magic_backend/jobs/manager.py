@@ -126,6 +126,8 @@ class JobManager:
         asset = self.library.get(input_asset_id) if input_asset_id else None
         if (spec.needs_input or input_asset_id) and not asset:
             raise JobError("arquivo de entrada não encontrado na biblioteca")
+        if asset and asset["kind"] != spec.input_kind:
+            raise JobError(f"esta tarefa requer {'um vídeo' if spec.input_kind == 'video' else 'uma imagem'}")
         if spec.needs_model:
             if spec.needs_cuda and not self.cuda_ready():
                 raise JobError("este módulo requer uma GPU NVIDIA com o runtime CUDA instalado")
@@ -231,7 +233,7 @@ class JobManager:
                     return
                 params["base_model_path"] = str(base)
                 params["required_paths"] = {r: str(self.model_path(r)) for r in req}
-        output = self.library.dated_dir("processed", "image") / f"{job_id[:8]}_{display_name}"
+        output = self.library.dated_dir("processed", spec.output_kind) / f"{job_id[:8]}_{display_name}"
 
         self.db.execute("UPDATE jobs SET status='running', started_at=?, progress=0, message=? WHERE id=?",
                         (now_iso(), "Iniciando", job_id))

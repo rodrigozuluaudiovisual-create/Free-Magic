@@ -44,6 +44,10 @@ class TaskSpec:
     title: Callable[[BaseModel], str] = lambda _p: "tarefa"
     #: só roda em GPU NVIDIA (CPU seria impraticável)
     needs_cuda: bool = False
+    #: tipo do arquivo gerado (define a pasta na biblioteca)
+    output_kind: Literal["image", "video"] = "image"
+    #: tipo exigido do arquivo de entrada
+    input_kind: Literal["image", "video"] = "image"
 
 
 # --- Exportação / conversão de formato ---------------------------------------
@@ -89,6 +93,7 @@ from .inpaint import InpaintParams  # noqa: E402
 from .relight import RelightParams  # noqa: E402
 from .textedit import TextEditParams  # noqa: E402
 from .upscale import EnhanceParams, UpscaleParams  # noqa: E402
+from .video_tasks import VideoInterpolateParams, VideoUpscaleParams  # noqa: E402
 
 TASKS: dict[str, TaskSpec] = {
     "generate": TaskSpec(
@@ -159,6 +164,28 @@ TASKS: dict[str, TaskSpec] = {
         model=lambda p: p.model,  # type: ignore[attr-defined]
         needs_model=True,
         suffix=lambda p: {"transparent": "sem-fundo", "color": "fundo", "mask": "mascara"}[p.output],  # type: ignore[attr-defined]
+    ),
+    "video_upscale": TaskSpec(
+        label="Upscale de vídeo",
+        entrypoint="free_magic_backend.jobs.video_tasks:upscale_video",
+        params_model=VideoUpscaleParams,
+        output_ext=lambda _p: "mp4",
+        model=lambda p: p.model,  # type: ignore[attr-defined]
+        needs_model=True,
+        suffix=lambda p: f"upscale{p.scale}x",  # type: ignore[attr-defined]
+        output_kind="video",
+        input_kind="video",
+    ),
+    "video_interpolate": TaskSpec(
+        label="Interpolação de quadros",
+        entrypoint="free_magic_backend.jobs.video_tasks:interpolate_video",
+        params_model=VideoInterpolateParams,
+        output_ext=lambda _p: "mp4",
+        model=lambda p: p.model,  # type: ignore[attr-defined]
+        needs_model=True,
+        suffix=lambda p: f"rife{p.multiplier}x",  # type: ignore[attr-defined]
+        output_kind="video",
+        input_kind="video",
     ),
     "export": TaskSpec(
         label="Exportação",

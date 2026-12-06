@@ -1,6 +1,6 @@
 [project]
 name = "free-magic-backend"
-version = "0.9.0"
+version = "0.10.0"
 description = "FREE MAGIC — backend local (FastAPI + SQLite + fila de processamento)"
 license = "MIT"
 requires-python = ">=3.12,<3.13"
@@ -11,6 +11,7 @@ dependencies = [
   "python-multipart>=0.0.9",
   "pillow>=10.4",
   "psutil>=6",
+  "av>=14",  # PyAV (BSD) — leitura/gravação de vídeo com as bibliotecas do FFmpeg da roda do PyPI
 ]
 
 # Runtime de IA (PyTorch + spandrel). Instalado pelo AI Engine Manager, com autorização, em UMA das

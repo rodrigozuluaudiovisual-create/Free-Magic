@@ -24,7 +24,7 @@ from .engines.manager import EngineError, EngineManager
 from .jobs.manager import JobError, JobManager, JobNotFound, public_job
 from .jobs.tasks import TASKS
 from .library import Library, LibraryError, UploadTooLarge, public_asset
-from .security import WS_SUBPROTOCOL, require_token, websocket_token_ok
+from .security import WS_SUBPROTOCOL, media_signature, media_signature_ok, require_token, websocket_token_ok
 
 log = logging.getLogger("free_magic")
 
@@ -106,7 +106,8 @@ def create_app(config: Config) -> FastAPI:
     async def limit_body_size(request, call_next):
         # Recusa uploads grandes antes de recebê-los (o limite fino é verificado também durante a gravação).
         length = request.headers.get("content-length")
-        if length and length.isdigit() and int(length) > config.max_upload_bytes + 1024 * 1024:
+        limit = max(config.max_upload_bytes, config.max_video_upload_bytes)
+        if length and length.isdigit() and int(length) > limit + 1024 * 1024:
             from fastapi.responses import JSONResponse
             return JSONResponse({"detail": "arquivo excede o limite de tamanho"}, status.HTTP_413_CONTENT_TOO_LARGE)
         return await call_next(request)
@@ -129,6 +130,7 @@ def create_app(config: Config) -> FastAPI:
             "dataDir": str(config.data_dir),
             "libraryDir": str(library.root),
             "maxUploadBytes": config.max_upload_bytes,
+            "maxVideoUploadBytes": config.max_video_upload_bytes,
             "jobTypes": {k: {"label": v.label, "pausable": v.pausable} for k, v in TASKS.items()},
         }
 
@@ -242,6 +244,8 @@ def create_app(config: Config) -> FastAPI:
             path = fn(asset)
         except FileNotFoundError as e:
             raise HTTPException(status.HTTP_410_GONE, str(e)) from e
+        except LibraryError as e:
+            raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(e)) from e
         return FileResponse(path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"})
 
     @api.get("/library/assets/{asset_id}/file")
@@ -251,6 +255,28 @@ def create_app(config: Config) -> FastAPI:
     @api.get("/library/assets/{asset_id}/thumbnail")
     def asset_thumbnail(asset_id: str) -> FileResponse:
         return _serve(library.thumbnail, asset_id, "image/jpeg")
+
+    @api.get("/library/assets/{asset_id}/video-info")
+    def asset_video_info(asset_id: str) -> dict[str, Any]:
+        asset = _asset_or_404(asset_id)
+        try:
+            return library.video_info(asset)
+        except FileNotFoundError as e:
+            raise HTTPException(status.HTTP_410_GONE, str(e)) from e
+        except LibraryError as e:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e)) from e
+
+    @api.post("/library/assets/{asset_id}/media-url")
+    def asset_media_url(asset_id: str) -> dict[str, str]:
+        """URL assinada para o player de vídeo (a tag <video> não envia o cabeçalho Authorization)."""
+        import time
+
+        asset = _asset_or_404(asset_id)
+        if asset["kind"] != "video":
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "o arquivo não é um vídeo")
+        expires = int(time.time()) + 6 * 3600
+        sig = media_signature(config.token, asset_id, expires)
+        return {"url": f"/media/{asset_id}?exp={expires}&sig={sig}"}
 
     @api.get("/library/assets/{asset_id}/preview")
     def asset_preview(asset_id: str) -> FileResponse:
@@ -291,6 +317,23 @@ def create_app(config: Config) -> FastAPI:
         return await _job_errors(jobs.retry)(job_id)
 
     app.include_router(api)
+
+    @app.get("/media/{asset_id}")
+    def media(asset_id: str, exp: int = Query(...), sig: str = Query(..., max_length=128)) -> FileResponse:
+        """Reprodução de vídeo com suporte a Range; autorizada por URL assinada, de curta duração."""
+        if not media_signature_ok(config.token, asset_id, exp, sig):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "link de reprodução inválido ou expirado")
+        asset = library.get(asset_id)
+        if not asset or asset["kind"] != "video":
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "vídeo não encontrado")
+        try:
+            path = library.preview(asset)
+        except FileNotFoundError as e:
+            raise HTTPException(status.HTTP_410_GONE, str(e)) from e
+        except LibraryError as e:
+            raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(e)) from e
+        media_type = "video/webm" if asset["format"] == "WEBM" else "video/mp4"
+        return FileResponse(path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"})
 
     # --- WebSocket ---------------------------------------------------------------
     @app.websocket("/ws/jobs")

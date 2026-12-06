@@ -22,6 +22,17 @@ export interface Asset {
   exists: boolean
 }
 
+export interface VideoInfo {
+  format: string
+  width: number
+  height: number
+  fps: number
+  duration: number
+  frames: number
+  codec: string
+  hasAudio: boolean
+}
+
 export type JobStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
 
 export interface Job {
@@ -198,6 +209,14 @@ export class ApiClient {
     })
     if (!res.ok) throw new ApiError(res.status, await errorMessage(res))
     return res.blob()
+  }
+
+  videoInfo = (id: string) => this.request<VideoInfo>('GET', `/library/assets/${encodeURIComponent(id)}/video-info`)
+
+  /** URL assinada e temporária para a tag <video> (que não envia o cabeçalho de autenticação). */
+  async mediaUrl(id: string): Promise<string> {
+    const r = await this.request<{ url: string }>('POST', `/library/assets/${encodeURIComponent(id)}/media-url`)
+    return `${this.baseUrl}${r.url}`
   }
 
   listJobs = () => this.request<Job[]>('GET', '/jobs')

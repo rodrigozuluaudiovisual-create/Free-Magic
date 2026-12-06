@@ -107,6 +107,9 @@ ENGINES: dict[str, EngineSpec] = {
     "birefnet": EngineSpec(
         "birefnet", "BiRefNet", "Segmentação de alta resolução para remover o fundo de imagens.",
         "editor", "https://github.com/ZhengPeng7/BiRefNet", "MIT"),
+    "rife": EngineSpec(
+        "rife", "RIFE (Practical-RIFE)", "Interpolação de quadros por fluxo óptico em tempo real.",
+        "video", "https://github.com/hzwer/Practical-RIFE", "MIT"),
 }
 
 _SDXL_REV = "462165984030d82259a11f4367a4eed129e94a7b"
@@ -275,5 +278,15 @@ MODELS: dict[str, ModelSpec] = {
                   tuple(ModelFile(f"{_BIREFNET}/{p}", h, n, p) for p, h, n in _BIREFNET_FILES),
                   "MIT", "MIT", "https://huggingface.co/ZhengPeng7/BiRefNet/blob/main/README.md",
                   True, "2026-12-05", ("remoção de fundo",), kind="folder"),
+        # Pacote oficial do autor (hzwer) no Hugging Face. O .zip é guardado como está (SHA-256 conferido) e
+        # só o flownet.pkl é lido dele, com torch.load(weights_only=True): nenhum código do pacote é executado.
+        ModelSpec("rife-4.26", "rife", "RIFE v4.26",
+                  "Interpolação de quadros: dobra, triplica ou quadruplica o FPS com movimento suave. GPU ou CPU.",
+                  "v4.26 (0921)", 1,
+                  (ModelFile("https://huggingface.co/hzwer/RIFE/resolve/01fdc7e97404120c243c3ea7b427046e5dc7643e/"
+                             "RIFEv4.26_0921.zip",
+                             "1fa9b9cda3d9b8c3e301359e2595960902f97bf926c08598b0e9957a3f3f760e", 22869906),),
+                  "MIT", "MIT", "https://github.com/hzwer/Practical-RIFE/blob/main/LICENSE",
+                  True, "2026-12-06", ("vídeo", "interpolação")),
     )
 }

@@ -27,6 +27,21 @@ def require_token(request: Request) -> None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "token inválido", headers={"WWW-Authenticate": "Bearer"})
 
 
+def media_signature(token: str, asset_id: str, expires: int) -> str:
+    """Assinatura HMAC de uma URL de reprodução: vale só para um arquivo e até `expires` (epoch)."""
+    import hashlib
+
+    return hmac.new(token.encode(), f"media:{asset_id}:{expires}".encode(), hashlib.sha256).hexdigest()
+
+
+def media_signature_ok(token: str, asset_id: str, expires: int, signature: str) -> bool:
+    import time
+
+    if expires < time.time():
+        return False
+    return hmac.compare_digest(media_signature(token, asset_id, expires), signature)
+
+
 def websocket_token_ok(ws: WebSocket) -> bool:
     """WebSockets de navegador não enviam cabeçalhos customizados: o token vai como subprotocolo
     (`new WebSocket(url, ["freemagic", token])`). Nunca na URL, para não aparecer em logs."""

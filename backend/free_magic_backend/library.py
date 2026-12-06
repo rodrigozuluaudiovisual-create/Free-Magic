@@ -21,6 +21,14 @@ from .config import Config
 from .db import Database, now_iso
 from .media import BROWSER_FORMATS, EXTENSIONS, InvalidImage, inspect_image, make_preview, make_thumbnail
 from .security import is_within, safe_stem
+from .video import (
+    BROWSER_VIDEO_FORMATS,
+    VIDEO_EXTENSIONS,
+    InvalidVideo,
+    inspect_video,
+    sniff_video,
+    video_thumbnail,
+)
 
 LIBRARY_SUBDIRS = (
     "originals/images",
@@ -93,24 +101,29 @@ class Library:
 
     # --- importação --------------------------------------------------------
     def import_stream(self, stream: BinaryIO, filename: str) -> tuple[dict[str, Any], bool]:
-        """Importa uma imagem enviada pela interface. Retorna (asset, já_existia)."""
+        """Importa uma imagem ou vídeo enviado pela interface. Retorna (asset, já_existia)."""
         self.config.tmp_dir.mkdir(parents=True, exist_ok=True)
         tmp = self.config.tmp_dir / f"upload-{uuid.uuid4().hex}"
         digest = hashlib.sha256()
         size = 0
+        limit = self.config.max_upload_bytes
         try:
             with tmp.open("wb") as out:
                 while chunk := stream.read(CHUNK):
+                    if size == 0 and sniff_video(chunk[:64]):
+                        limit = self.config.max_video_upload_bytes
                     size += len(chunk)
-                    if size > self.config.max_upload_bytes:
-                        limit_mb = self.config.max_upload_bytes // (1024 * 1024)
+                    if size > limit:
+                        limit_mb = limit // (1024 * 1024)
                         raise UploadTooLarge(f"arquivo excede o limite de {limit_mb} MB")
                     digest.update(chunk)
                     out.write(chunk)
             if size == 0:
                 raise LibraryError("arquivo vazio")
 
-            info = inspect_image(tmp, self.config.max_image_pixels)
+            with tmp.open("rb") as f:
+                kind = "video" if sniff_video(f.read(64)) else "image"
+            info = inspect_video(tmp) if kind == "video" else inspect_image(tmp, self.config.max_image_pixels)
             sha = digest.hexdigest()
 
             existing = self.db.query_one(
@@ -121,13 +134,14 @@ class Library:
 
             self.ensure_layout()
             asset_id = new_id()
-            name = f"{safe_stem(filename)}.{EXTENSIONS[info.format]}"
-            dest = self.dated_dir("originals", "image") / f"{asset_id[:8]}_{name}"
+            ext = (VIDEO_EXTENSIONS if kind == "video" else EXTENSIONS)[info.format]
+            name = f"{safe_stem(filename)}.{ext}"
+            dest = self.dated_dir("originals", kind) / f"{asset_id[:8]}_{name}"
             shutil.move(str(tmp), dest)
-            asset = self._insert_asset(asset_id, "image", "original", dest, name, info.format, info.width,
+            asset = self._insert_asset(asset_id, kind, "original", dest, name, info.format, info.width,
                                        info.height, size, sha)
             return asset, False
-        except InvalidImage as e:
+        except (InvalidImage, InvalidVideo) as e:
             raise LibraryError(str(e)) from e
         finally:
             if tmp.exists():
@@ -135,12 +149,14 @@ class Library:
 
     def register_output(self, path: Path, *, parent_id: str | None, job_id: str, display_name: str) -> dict[str, Any]:
         """Registra na biblioteca um arquivo gerado por uma tarefa da fila."""
-        info = inspect_image(path, self.config.max_image_pixels)
+        with path.open("rb") as f:
+            kind = "video" if sniff_video(f.read(64)) else "image"
+        info = inspect_video(path) if kind == "video" else inspect_image(path, self.config.max_image_pixels)
         digest = hashlib.sha256()
         with path.open("rb") as f:
             while chunk := f.read(CHUNK):
                 digest.update(chunk)
-        return self._insert_asset(new_id(), "image", "processed", path, display_name, info.format, info.width,
+        return self._insert_asset(new_id(), kind, "processed", path, display_name, info.format, info.width,
                                   info.height, path.stat().st_size, digest.hexdigest(), parent_id, job_id)
 
     def _insert_asset(self, asset_id, kind, role, path: Path, name, fmt, width, height, size, sha,
@@ -174,14 +190,26 @@ class Library:
             raise FileNotFoundError(f"arquivo não encontrado: {asset['name']}")
         return path
 
+    def video_info(self, asset: dict[str, Any]) -> dict[str, Any]:
+        if asset["kind"] != "video":
+            raise LibraryError("o arquivo não é um vídeo")
+        return inspect_video(self.file_path(asset)).public()
+
     def thumbnail(self, asset: dict[str, Any]) -> Path:
         dst = self.config.cache_dir / "thumbs" / f"{asset['id']}.jpg"
         if not dst.exists():
-            make_thumbnail(self.file_path(asset), dst)
+            if asset["kind"] == "video":
+                video_thumbnail(self.file_path(asset), dst)
+            else:
+                make_thumbnail(self.file_path(asset), dst)
         return dst
 
     def preview(self, asset: dict[str, Any]) -> Path:
         """Arquivo exibível pelo WebView: o próprio original ou um PNG gerado (TIFF)."""
+        if asset["kind"] == "video":
+            if asset["format"] not in BROWSER_VIDEO_FORMATS:
+                raise LibraryError("este contêiner não é reproduzido na interface; processe-o para gerar um MP4")
+            return self.file_path(asset)
         if asset["format"] in BROWSER_FORMATS:
             return self.file_path(asset)
         dst = self.config.cache_dir / "previews" / f"{asset['id']}.png"

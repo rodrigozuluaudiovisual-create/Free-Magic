@@ -8,6 +8,7 @@ import { LibraryView } from '@/components/workspace/LibraryView'
 import { ModulePlaceholder } from '@/components/workspace/ModulePlaceholder'
 import { EnginesView } from '@/components/workspace/EnginesView'
 import { EditorPanel } from '@/components/workspace/EditorPanel'
+import { VideoView } from '@/components/workspace/VideoView'
 import { PromptEditPanel } from '@/components/workspace/PromptEditPanel'
 import { GeneratorPanel } from '@/components/workspace/GeneratorPanel'
 import { QueueView } from '@/components/workspace/QueueView'
@@ -31,6 +32,7 @@ function Studio() {
   const { api, bumpLibrary } = useBackend()
   const [activeId, setActiveId] = useState<ModuleId>('upscaler')
   const [lastImageModule, setLastImageModule] = useState<ModuleId>('upscaler')
+  const [video, setVideo] = useState<{ input: Asset | null; output: Asset | null }>({ input: null, output: null })
   const [primary, setPrimary] = useState<LoadedImage | null>(null)
   const [secondary, setSecondary] = useState<LoadedImage | null>(null)
   const [compare, setCompare] = useState(false)
@@ -145,6 +147,12 @@ function Studio() {
   const openAsset = useCallback(
     async (asset: Asset, compareWith?: Asset) => {
       setError(null)
+      if (asset.kind === 'video' || compareWith?.kind === 'video') {
+        // vídeos abrem no Video Studio (original à esquerda, resultado à direita)
+        setVideo(compareWith ? { input: asset, output: compareWith } : asset.role === 'processed' ? { input: null, output: asset } : { input: asset, output: null })
+        setActiveId('video')
+        return
+      }
       try {
         const [a, b] = await Promise.all([loadAsset(asset), compareWith ? loadAsset(compareWith) : Promise.resolve(null)])
         replace('primary', a)
@@ -209,6 +217,15 @@ function Studio() {
             />
           ) : undefined
         }
+      />
+    )
+  } else if (module.id === 'video') {
+    content = (
+      <VideoView
+        input={video.input ?? video.output}
+        output={video.input ? video.output : null}
+        onOpen={(input, output) => setVideo({ input, output })}
+        onGoToEngines={() => selectModule('engines')}
       />
     )
   } else if (module.id === 'library') {
